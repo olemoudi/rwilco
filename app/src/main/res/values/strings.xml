@@ -1456,11 +1456,6 @@
     <string name="place_side_arriving">When I get there</string>
     <string name="place_side_leaving">When I leave</string>
     <string name="place_needs_crossing">Only when I cross the line</string>
-    <string name="place_role">What this place does</string>
-    <string name="place_role_ask">Ask whether I\'ve done it</string>
-    <string name="place_role_reset">Count as done, without asking</string>
-    <string name="place_role_ask_hint">A question in the shade when you cross the line, with «yes, just now» one tap away.</string>
-    <string name="place_role_reset_hint">Crossing the line is the deed itself — leaving the garage is the car moving. The count starts again by itself, and a quiet notice offers to undo it.</string>
     <string name="places_count_each">Any one</string>
     <string name="places_count_all">All of them</string>
     <string name="places_count_each_hint">Any one of them marks it done by itself.</string>

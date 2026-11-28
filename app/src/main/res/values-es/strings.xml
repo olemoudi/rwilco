@@ -1441,11 +1441,6 @@
     <string name="place_side_arriving">Al llegar</string>
     <string name="place_side_leaving">Al salir</string>
     <string name="place_needs_crossing">Sólo al cruzar la línea</string>
-    <string name="place_role">Qué hace este lugar</string>
-    <string name="place_role_ask">Pregunta si lo he hecho</string>
-    <string name="place_role_reset">Cuenta como hecho, sin preguntar</string>
-    <string name="place_role_ask_hint">Una pregunta en la barra al cruzar la línea, con «sí, ahora» a un toque.</string>
-    <string name="place_role_reset_hint">Cruzar la línea es el hecho mismo: salir del garaje es mover el coche. La cuenta vuelve a empezar sola, y un aviso discreto ofrece deshacerlo.</string>
     <string name="places_count_each">Cualquiera</string>
     <string name="places_count_all">Todas</string>
     <string name="places_count_each_hint">Cualquiera de ellas la marca hecha por sí sola.</string>
