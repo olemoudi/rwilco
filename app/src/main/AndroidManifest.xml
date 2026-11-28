@@ -67,6 +67,9 @@
          with the numbers a routine names are read, and only when the routine is about to ask
          or ring. Asked for in the sheet that picks the person. -->
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <!-- Walking, running or cycling as evidence (0.220.0): Play Services' activity transitions,
+         registered only while a routine asks for one. Asked for in the sheet that picks it. -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
 
     <!-- allowBackup off: reminders are personal, and the backup story is deliberately the app's
          own (the vault: sealed with the person's passphrase, off by default — see vault/), not a
@@ -170,6 +173,11 @@
         <!-- A paired device connecting or disconnecting, for routines that count it as done
              (evidence/BluetoothLinkReceiver.kt). Two of the few implicit broadcasts a manifest
              receiver still gets, and protected: only the system can send them. -->
+        <!-- Play Services' activity transitions, through an explicit PendingIntent. -->
+        <receiver
+            android:name=".evidence.ActivityReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".evidence.BluetoothLinkReceiver"
             android:exported="true">

@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.DirectionsBike
+import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
+import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Call
@@ -44,6 +47,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
 import dev.rwilco.R
+import dev.rwilco.model.ActivityKind
 import dev.rwilco.model.Evidence
 import dev.rwilco.model.TriggerRule
 import dev.rwilco.model.resetsRoutine
@@ -201,6 +205,20 @@ internal fun evidenceTitle(evidence: Evidence): String = when (evidence) {
         if (evidence.minMinutes <= 0) stringResource(R.string.evidence_app_row_open, evidence.appName)
         else stringResource(R.string.evidence_app_row_for, evidence.appName, minutesWords(evidence.minMinutes))
     is Evidence.Call -> stringResource(R.string.evidence_call_row, evidence.name, minutesWords((evidence.minSeconds / 60).coerceAtLeast(1)))
+    is Evidence.Activity -> stringResource(R.string.evidence_activity_row, stringResource(activityWord(evidence.movement)), minutesWords(evidence.minMinutes))
+}
+
+/** A kind of movement, in a row's words. */
+internal fun activityWord(kind: ActivityKind): Int = when (kind) {
+    ActivityKind.WALKING -> R.string.activity_walking
+    ActivityKind.RUNNING -> R.string.activity_running
+    ActivityKind.CYCLING -> R.string.activity_cycling
+}
+
+private fun activityIcon(kind: ActivityKind): ImageVector = when (kind) {
+    ActivityKind.WALKING -> Icons.AutoMirrored.Outlined.DirectionsWalk
+    ActivityKind.RUNNING -> Icons.AutoMirrored.Outlined.DirectionsRun
+    ActivityKind.CYCLING -> Icons.AutoMirrored.Outlined.DirectionsBike
 }
 
 /** A length in minutes, in the words the app's chips use: "45 min", "2 h". */
@@ -213,13 +231,14 @@ private fun evidenceIcon(evidence: Evidence): ImageVector = when (evidence) {
     is Evidence.Bluetooth -> Icons.Outlined.Bluetooth
     is Evidence.AppUse -> Icons.Outlined.Apps
     is Evidence.Call -> Icons.Outlined.Call
+    is Evidence.Activity -> activityIcon(evidence.movement)
 }
 
 /** Another routine wears the routines' own colour; the rest stay neutral, as the app's own things do. */
 @Composable
 private fun evidenceTint(evidence: Evidence): androidx.compose.ui.graphics.Color = when (evidence) {
     is Evidence.OtherRoutine -> routineColor()
-    is Evidence.Bluetooth, is Evidence.AppUse, is Evidence.Call -> MaterialTheme.colorScheme.onSurfaceVariant
+    is Evidence.Bluetooth, is Evidence.AppUse, is Evidence.Call, is Evidence.Activity -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
 /** «¿Qué la marca hecha?»: the kinds of evidence a routine can be given. */
@@ -231,6 +250,7 @@ internal fun EvidenceKindSheet(
     onBluetooth: () -> Unit,
     onApp: () -> Unit,
     onCall: () -> Unit,
+    onActivity: () -> Unit,
     onDismiss: () -> Unit,
     /** A contact: a call is the one thing that says it was done ("hablado"). */
     contact: Boolean = false,
@@ -241,6 +261,7 @@ internal fun EvidenceKindSheet(
             PickerRow(Icons.Outlined.Repeat, stringResource(R.string.evidence_kind_routine), stringResource(R.string.evidence_kind_routine_hint), onClick = onRoutine)
             PickerRow(Icons.Outlined.Bluetooth, stringResource(R.string.evidence_kind_bluetooth), stringResource(R.string.evidence_kind_bluetooth_hint), onClick = onBluetooth)
             PickerRow(Icons.Outlined.Apps, stringResource(R.string.evidence_kind_app), stringResource(R.string.evidence_kind_app_hint), onClick = onApp)
+            PickerRow(Icons.AutoMirrored.Outlined.DirectionsWalk, stringResource(R.string.evidence_kind_activity), stringResource(R.string.evidence_kind_activity_hint), onClick = onActivity)
         }
         PickerRow(Icons.Outlined.Call, stringResource(R.string.evidence_kind_call), stringResource(R.string.evidence_kind_call_hint), onClick = onCall)
     }
@@ -584,5 +605,49 @@ private fun PickerRow(icon: ImageVector, title: String, hint: String?, selected:
                 if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             }
         }
+    }
+}
+
+private val ACTIVITY_MINUTES = listOf(10, 20, 30, 45, 60)
+
+/** «¿Qué actividad?»: the permission first, then walking, running or cycling, then how long. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+internal fun ActivityPickerSheet(onPick: (ActivityKind, Int) -> Unit, onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val spacing = Tokens.spacing
+    var granted by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(
+            androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACTIVITY_RECOGNITION) == android.content.pm.PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted = it }
+    var chosen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<ActivityKind?>(null) }
+    var minutes by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(Evidence.DEFAULT_ACTIVITY_MINUTES) }
+    PickerSheet(title = stringResource(R.string.evidence_activity_sheet_title), onDismiss = onDismiss) {
+        if (!granted) {
+            Text(stringResource(R.string.evidence_activity_permission), style = MaterialTheme.typography.bodyMedium)
+            androidx.compose.material3.Button(
+                onClick = { ask.launch(android.Manifest.permission.ACTIVITY_RECOGNITION) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = Tokens.sizes.control),
+            ) { Text(stringResource(R.string.evidence_bt_allow)) }
+            return@PickerSheet
+        }
+        for (kind in ActivityKind.entries) {
+            PickerRow(activityIcon(kind), stringResource(activityWord(kind)), null, selected = kind == chosen) { chosen = kind }
+        }
+        val picked = chosen ?: return@PickerSheet
+        Spacer(Modifier.height(spacing.sm))
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            for (length in ACTIVITY_MINUTES) PresetChip(label = minutesWords(length), selected = length == minutes, onClick = { minutes = length })
+        }
+        Text(stringResource(R.string.evidence_activity_length_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        androidx.compose.material3.Button(
+            onClick = { onPick(picked, minutes) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = Tokens.sizes.primary),
+        ) { Text(stringResource(R.string.evidence_bt_add), style = MaterialTheme.typography.titleMedium) }
     }
 }

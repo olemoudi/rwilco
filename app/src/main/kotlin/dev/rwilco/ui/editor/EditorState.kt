@@ -229,6 +229,9 @@ sealed interface EditorSheet {
     /** Whose call counts ([dev.rwilco.model.Evidence.Call]). */
     data object PickCall : EditorSheet
 
+    /** Which movement counts ([dev.rwilco.model.Evidence.Activity]). */
+    data object PickActivity : EditorSheet
+
     /** A restriction on the rule at [ruleIndex]; [conditionIndex] is null when adding one. */
     data class ConfigureCondition(val ruleIndex: Int, val conditionIndex: Int?, val initial: Condition?) : EditorSheet
 
@@ -901,6 +904,20 @@ fun EditorUiState.addCallEvidence(name: String, number: String, minutes: Int, ne
         } else {
             list + Evidence.Call(id = newId, numbers = listOf(number), name = name, minSeconds = seconds)
         }
+    }.copy(sheet = EditorSheet.None)
+
+fun EditorUiState.openActivityPicker(): EditorUiState = copy(sheet = EditorSheet.PickActivity)
+
+/**
+ * "[movement] al menos [minutes]": a movement as evidence, **asking first** — the phone's reading
+ * of how it is being moved is a guess. The same movement again replaces its length.
+ */
+fun EditorUiState.addActivityEvidence(movement: dev.rwilco.model.ActivityKind, minutes: Int, newId: String): EditorUiState =
+    withEvidence { list ->
+        val length = minutes.coerceAtLeast(1)
+        val same = list.indexOfFirst { it is Evidence.Activity && it.movement == movement }
+        if (same >= 0) list.mapIndexed { i, it -> if (i == same) (it as Evidence.Activity).copy(minMinutes = length) else it }
+        else list + Evidence.Activity(id = newId, movement = movement, minMinutes = length, confirm = true)
     }.copy(sheet = EditorSheet.None)
 
 fun EditorUiState.removeEvidence(id: String): EditorUiState = withEvidence { list -> list.filterNot { it.id == id } }

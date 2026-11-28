@@ -28,5 +28,9 @@ class EvidenceWorker(context: Context, params: WorkerParameters) : CoroutineWork
             val request = PeriodicWorkRequestBuilder<EvidenceWorker>(1, TimeUnit.HOURS).build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.KEEP, request)
         }
+
+        fun cancel(context: Context) {
+            WorkManager.getInstance(context).cancelUniqueWork(NAME)
+        }
     }
 }

@@ -82,3 +82,20 @@ fun List<Reminder>.bluetoothVouches(address: String, connected: Boolean, since: 
                 Vouch(reminder.id, evidence.id, now).takeIf { met }
             }
     }
+
+/** The book's key for a stretch of [movement]: the same book shape, a different file (`ActivityReceiver`). */
+fun ActivityKind.bookKey(): String = "ACTIVITY:$name"
+
+/**
+ * Which routines a stretch of [movement] that began at [since] and ended at [now] vouches for:
+ * the active ones whose evidence asks for that movement for no longer than the stretch lasted.
+ */
+fun List<Reminder>.activityVouches(movement: ActivityKind, since: Instant?, now: Instant): List<Vouch> {
+    if (since == null) return emptyList()
+    val lasted = Duration.between(since, now)
+    return filter { it.status == Status.ACTIVE }.flatMap { reminder ->
+        reminder.evidence.filterIsInstance<Evidence.Activity>()
+            .filter { it.movement == movement && lasted >= Duration.ofMinutes(it.minMinutes.toLong()) }
+            .map { Vouch(reminder.id, it.id, now) }
+    }
+}

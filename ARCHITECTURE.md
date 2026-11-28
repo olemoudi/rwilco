@@ -2976,6 +2976,18 @@ loud what DST and a change of zone do to a landing.
   permission); `READ_CALL_LOG` and usage access are asked for in their sheets. Unreadable is the
   same as nothing found. `PullEvidenceTest` pins the reading, `RoutinePromptDeviceTest` a call
   written into the emulator's log by the shell.
+- **Walking, running or cycling** (0.220.0, B8, `Evidence.Activity`, `ActivityKind`,
+  `evidence/ActivityWatch.kt`): Play Services' activity transitions (ENTER/EXIT of WALKING,
+  RUNNING, ON_BICYCLE) through an explicit mutable PendingIntent to `ActivityReceiver`. The
+  stretches are kept in the same `LinkBook` a Bluetooth link uses (`bookKey`, its own file through
+  `SessionBook`), so a stop at a crossing under `LINK_BLIP` does not end a walk, and an ending
+  vouches through `activityVouches`, dated to the event's own moment (its elapsed-realtime turned
+  into the wall clock). Asks first by default. **What costs something to watch is watched only
+  while it is asked for** (the owner's battery rule, 2026-11-28): one collector in
+  `RwilcoApplication` reads the open reminders and registers the transitions for exactly the
+  kinds the active routines ask for (removing them and clearing the book when none), and books
+  the hourly `EvidenceWorker` only while some active routine has evidence read after the fact.
+  `ACTIVITY_RECOGNITION` is asked for in `ActivityPickerSheet`.
 - `ReminderScheduler` keeps one `setAlarmClock` armed per reminder — the only kind of alarm Doze
   never defers and the rate limiter never holds back — and writes the armed moment back to the
   row. **One pass at a time** (a mutex): passes come from six doors, and two side by side could

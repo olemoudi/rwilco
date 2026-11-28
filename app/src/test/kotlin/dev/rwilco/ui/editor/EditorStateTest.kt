@@ -898,6 +898,18 @@ class EditorStateTest {
     }
 
     @Test
+    fun `a movement asks first, and picking it again changes its length`() {
+        val routine = blank.withText("Pasear").setRecurrence(Recurrence.Since(2, RecurrenceUnit.DAYS))
+        assertEquals(EditorSheet.PickActivity, routine.openActivityPicker().sheet)
+        val walk = routine.addActivityEvidence(dev.rwilco.model.ActivityKind.WALKING, 20, "w")
+            .addActivityEvidence(dev.rwilco.model.ActivityKind.WALKING, 30, "w2")
+            .addActivityEvidence(dev.rwilco.model.ActivityKind.CYCLING, 0, "c")
+        val evidence = (walk.draft.recurrence as Recurrence.Since).evidence.map { it as dev.rwilco.model.Evidence.Activity }
+        assertEquals(listOf("w" to 30, "c" to 1), evidence.map { it.id to it.minMinutes })
+        assertTrue(evidence.all { it.confirm }, "a movement asks first")
+    }
+
+    @Test
     fun `a rule that is not a question is named under a routine, and a preset from one keeps no start`() {
         val garage = Trigger.Location(40.4, -3.7, 150, Presence.OUTSIDE, "Garaje")
         val nine = Trigger.TimeOfDay(LocalTime.of(9, 0))

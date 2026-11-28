@@ -133,7 +133,30 @@ sealed interface Evidence {
         override val label: String get() = name
     }
 
+    /**
+     * "Caminar al menos 20 min" (B8, 0.220.0): the phone's own reading of how it is moving, a
+     * stretch of [movement] lasting [minMinutes], judged when it ends — the same book of sessions
+     * a Bluetooth link keeps (`BluetoothLinks.kt`), so a minute standing at a crossing is not the
+     * end of a walk.
+     */
+    @OptIn(ExperimentalSerializationApi::class)
+    @Serializable
+    @SerialName("activity")
+    data class Activity(
+        override val id: String,
+        val movement: ActivityKind,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val minMinutes: Int = DEFAULT_ACTIVITY_MINUTES,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        override val confirm: Boolean = false,
+    ) : Evidence {
+        override val kindKey: String get() = KIND_ACTIVITY
+        override val label: String get() = movement.name
+    }
+
     companion object {
+        const val KIND_ACTIVITY = "activity"
+        const val DEFAULT_ACTIVITY_MINUTES = 20
         const val KIND_ROUTINE = "routine"
         const val KIND_BLUETOOTH = "bluetooth"
         const val KIND_APP = "app"
@@ -153,7 +176,12 @@ fun Evidence.withConfirm(confirm: Boolean): Evidence = when (this) {
     is Evidence.Bluetooth -> copy(confirm = confirm)
     is Evidence.AppUse -> copy(confirm = confirm)
     is Evidence.Call -> copy(confirm = confirm)
+    is Evidence.Activity -> copy(confirm = confirm)
 }
+
+/** How the phone can tell it is being moved: the three a deed is likely to be. */
+@Serializable
+enum class ActivityKind { WALKING, RUNNING, CYCLING }
 
 /** The evidence a routine carries; empty for anything that is not one. */
 val Reminder.evidence: List<Evidence> get() = if (isRoutine) (recurrence as? Recurrence.Since)?.evidence.orEmpty() else emptyList()

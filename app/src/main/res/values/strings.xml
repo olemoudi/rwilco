@@ -1498,6 +1498,19 @@
     <string name="notif_reset_call">Counted as done: you talked to %1$s</string>
     <string name="history_reset_app">counted as done by using %1$s</string>
     <string name="history_reset_call">counted as done by a call with %1$s</string>
+    <string name="evidence_kind_activity">Walking, running or cycling</string>
+    <string name="evidence_kind_activity_hint">What the phone notices as you move: 20 minutes on foot, a bike ride</string>
+    <string name="evidence_activity_sheet_title">Which activity?</string>
+    <string name="evidence_activity_permission">To notice when you walk, run or cycle, Rwilco needs the «Physical activity» permission.</string>
+    <string name="activity_walking">Walking</string>
+    <string name="activity_running">Running</string>
+    <string name="activity_cycling">Cycling</string>
+    <string name="evidence_activity_row">%1$s for %2$s or more</string>
+    <string name="evidence_activity_length_hint">Judged when it ends. A short stop, like a traffic light, does not cut it. Asks before counting it, unless you change that on its row.</string>
+    <string name="notif_reset_walking">Counted as done: you went for a walk</string>
+    <string name="notif_reset_running">Counted as done: you went for a run</string>
+    <string name="notif_reset_cycling">Counted as done: you went cycling</string>
+    <string name="history_reset_activity">counted as done by moving: %1$s</string>
     <string name="place_means_inside">Being there is enough: if you are already there when everything else is due, it rings. And it rings once a round: staying there does not ring it again until you mark it done or «Comes back» starts a new round.</string>
     <string name="place_means_outside">Being away is enough: if you are already away when everything else is due, it rings. And it rings once a round: staying away does not ring it again until you mark it done or «Comes back» starts a new round.</string>
     <string name="place_means_arriving">It has to see you arrive. If you are already there, it waits until you leave and come back.</string>
@@ -1951,6 +1964,10 @@
         <item>The Sound settings can now be listened to properly: the phone\'s alarm volume is a slider right there, so a sound can be chosen at the level it will actually arrive at; «Oírlo en continuo» plays it the way a full-screen reminder does, round and round (and stops itself after half a minute); and every one of those buttons turns into «Parar» while it is playing.</item>
     </string-array>
 
+    <string-array name="whats_new_0_220_0">
+        <item>Walking, running or cycling can mark a routine: «Walking for 20 min or more» counts it done when the walk ends, at the time it ended. A short stop, like a traffic light, does not cut the walk. By default it asks before counting it, because the phone sometimes guesses wrong. It needs the «Physical activity» permission.</item>
+        <item>To spare the battery, what costs something to watch is only watched while some routine asks for it. Physical activity is registered only for the kinds you use, and the hourly look at apps and calls is no longer booked when no routine needs it.</item>
+    </string-array>
     <string-array name="whats_new_0_219_0">
         <item>Before asking about a routine, or ringing its deadline, the app looks at whether you have already done it. If it finds proof, it counts it at the time it happened and leaves you alone. It also looks every hour, so the list does not say «No» about something already done.</item>
         <item>Using an app can mark a routine: «10 min in Duolingo», or just opening the bank\'s to pay a bill. The time adds up from the last time it was done. By default it asks before counting it, because opening an app is not always doing it. It needs «Usage access».</item>

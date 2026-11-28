@@ -75,14 +75,18 @@ class BluetoothLinkReceiver : BroadcastReceiver() {
 }
 
 /** The book of open links, on this phone only: never in the vault, and nothing in it is a person's words. */
-internal object LinkStore {
-    private const val FILE = "bluetooth_links"
-    private const val KEY = "book"
+internal object LinkStore : SessionBook("bluetooth_links")
+
+/** The stretches of walking, running and cycling still open (0.220.0), in a file of their own. */
+internal object ActivityStore : SessionBook("activity_sessions")
+
+/** A [LinkBook] kept in one SharedPreferences file, rewritten under a lock. */
+internal open class SessionBook(private val file: String) {
     private val lock = Mutex()
 
     /** Rewrites the book under a lock and hands back what [change] said beside it. */
     suspend fun <T> update(context: Context, change: (LinkBook) -> Pair<LinkBook, T>): T = lock.withLock {
-        val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        val prefs = context.getSharedPreferences(file, Context.MODE_PRIVATE)
         val book = prefs.getString(KEY, null)
             ?.let { runCatching { ReminderCodec.json.decodeFromString(LinkBook.serializer(), it) }.getOrNull() }
             ?: LinkBook()
@@ -92,6 +96,10 @@ internal object LinkStore {
     }
 
     fun clear(context: Context) {
-        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().clear().apply()
+        context.getSharedPreferences(file, Context.MODE_PRIVATE).edit().clear().apply()
+    }
+
+    private companion object {
+        const val KEY = "book"
     }
 }

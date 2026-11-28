@@ -83,4 +83,21 @@ class BluetoothLinksTest {
         assertEquals(Evidence.KIND_BLUETOOTH, evidenceWordOf(Evidence.Bluetooth("e0", car, "Coche").detail())?.kind)
         assertEquals(true, Evidence.Bluetooth("e0", car, "Coche").withConfirm(true).confirm)
     }
+
+    @Test
+    fun `a stretch of walking long enough vouches for the routines that ask for walking`() {
+        val walk = Evidence.Activity("w", ActivityKind.WALKING, minMinutes = 20)
+        val run = Evidence.Activity("r", ActivityKind.RUNNING)
+        val routines = listOf(routine("a", walk), routine("b", run), routine("paused", walk, status = Status.PAUSED))
+        assertEquals(listOf(Vouch("a", "w", now)), routines.activityVouches(ActivityKind.WALKING, now - min(25), now))
+        assertEquals(emptyList<Vouch>(), routines.activityVouches(ActivityKind.WALKING, now - min(15), now))
+        assertEquals(emptyList<Vouch>(), routines.activityVouches(ActivityKind.WALKING, null, now))
+        // A pause at a crossing is a blip: the walk carries on.
+        val key = ActivityKind.WALKING.bookKey()
+        val (stopped, _) = LinkBook().connected(key, now - min(25)).disconnected(key, now - min(10))
+        assertEquals(now - min(25), stopped.connected(key, now - min(9)).disconnected(key, now).second)
+        val written = ReminderCodec.encodeRecurrence(Recurrence.Since(1, RecurrenceUnit.DAYS, evidence = listOf(walk)))
+        assertEquals(listOf<Evidence>(walk), (ReminderCodec.decodeRecurrence(written) as Recurrence.Since).evidence)
+        assertEquals(true, walk.withConfirm(true).confirm)
+    }
 }

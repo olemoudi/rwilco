@@ -1483,6 +1483,19 @@
     <string name="notif_reset_call">Contada como hecha: hablaste con %1$s</string>
     <string name="history_reset_app">contada como hecha al usar %1$s</string>
     <string name="history_reset_call">contada como hecha por una llamada con %1$s</string>
+    <string name="evidence_kind_activity">Caminar, correr o ir en bici</string>
+    <string name="evidence_kind_activity_hint">Lo que el móvil nota al moverte: 20 minutos andando, una salida en bici</string>
+    <string name="evidence_activity_sheet_title">¿Qué actividad?</string>
+    <string name="evidence_activity_permission">Para notar cuándo caminas, corres o vas en bici, Rwilco necesita el permiso «Actividad física».</string>
+    <string name="activity_walking">Caminar</string>
+    <string name="activity_running">Correr</string>
+    <string name="activity_cycling">Ir en bici</string>
+    <string name="evidence_activity_row">%1$s %2$s o más</string>
+    <string name="evidence_activity_length_hint">Se mira al terminar. Una parada corta, como un semáforo, no la corta. Pregunta antes de contarla, salvo que lo cambies en su fila.</string>
+    <string name="notif_reset_walking">Contada como hecha: has salido a caminar</string>
+    <string name="notif_reset_running">Contada como hecha: has salido a correr</string>
+    <string name="notif_reset_cycling">Contada como hecha: has salido en bici</string>
+    <string name="history_reset_activity">contada como hecha al moverte: %1$s</string>
     <string name="place_means_inside">Basta con que estés allí: si ya estás cuando toque todo lo demás, suena. Y suena una vez por ronda: seguir allí no lo repite hasta que lo marques como hecho o «Vuelve» empiece otra.</string>
     <string name="place_means_outside">Basta con que no estés allí: si ya estás fuera cuando toque todo lo demás, suena. Y suena una vez por ronda: seguir fuera no lo repite hasta que lo marques como hecho o «Vuelve» empiece otra.</string>
     <string name="place_means_arriving">Tiene que verte llegar. Si ya estás allí, espera a que salgas y vuelvas.</string>
@@ -1936,6 +1949,10 @@
         <item>Los ajustes de sonido ya se pueden escuchar en condiciones: el volumen de alarma del móvil es un deslizador ahí mismo, para elegir un sonido al volumen al que va a llegar de verdad; «Oírlo en continuo» lo reproduce como lo hace un aviso a pantalla completa, una y otra vez (y se para solo a los treinta segundos); y cada uno de esos botones pasa a ser «Parar» mientras suena.</item>
     </string-array>
 
+    <string-array name="whats_new_0_220_0">
+        <item>Caminar, correr o ir en bici puede marcar una rutina: «Caminar 20 min o más» la cuenta como hecha al terminar el paseo, con la hora en que terminó. Una parada corta, como un semáforo, no corta el paseo. Por defecto pregunta antes de contarla, porque el móvil a veces se equivoca. Necesita el permiso «Actividad física».</item>
+        <item>Para cuidar la batería, lo que cuesta vigilar solo se vigila mientras alguna rutina lo pide. La actividad física se registra solo para las actividades que usas, y la revisión de apps y llamadas de cada hora deja de programarse cuando ninguna rutina la necesita.</item>
+    </string-array>
     <string-array name="whats_new_0_219_0">
         <item>Antes de preguntarte por una rutina, o de que suene su plazo, la app mira si ya la has hecho. Si encuentra prueba, la cuenta con la hora en que pasó y no te molesta. Además lo revisa cada hora, para que la lista no diga «No» de algo ya hecho.</item>
         <item>Usar una app puede marcar una rutina: «10 min en Duolingo», o solo abrir la del banco para pagar un recibo. El tiempo se suma desde la última vez que la hiciste. Por defecto pregunta antes de contarla, porque abrir una app no siempre es hacerlo. Necesita el «Acceso a datos de uso».</item>

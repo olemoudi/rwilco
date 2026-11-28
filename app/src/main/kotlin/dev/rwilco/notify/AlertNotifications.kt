@@ -442,6 +442,13 @@ object AlertNotifications {
         is Evidence.Bluetooth -> context.getString(R.string.notif_reset_bluetooth, evidence.name)
         is Evidence.AppUse -> context.getString(R.string.notif_reset_app, evidence.appName)
         is Evidence.Call -> context.getString(R.string.notif_reset_call, evidence.name)
+        is Evidence.Activity -> context.getString(
+            when (evidence.movement) {
+                dev.rwilco.model.ActivityKind.WALKING -> R.string.notif_reset_walking
+                dev.rwilco.model.ActivityKind.RUNNING -> R.string.notif_reset_running
+                dev.rwilco.model.ActivityKind.CYCLING -> R.string.notif_reset_cycling
+            },
+        )
     }
 
     /**

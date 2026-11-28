@@ -33,6 +33,7 @@ import dev.rwilco.diag.Diag
 import dev.rwilco.diag.DiagStore
 import dev.rwilco.geo.PlaceWatcher
 import dev.rwilco.geo.hasBackgroundLocation
+import dev.rwilco.model.pulledEvidence
 import dev.rwilco.model.dayShape
 import dev.rwilco.R
 import dev.rwilco.model.AppSettings
@@ -377,9 +378,25 @@ class RwilcoApplication : Application() {
                 .distinctUntilChanged()
                 .collect { wifiOnly -> UpdateWorker.schedule(this@RwilcoApplication, wifiOnly) }
         }
-        // The hourly read of evidence the phone only knows afterwards (0.219.0): kept, not
-        // replaced, so a launch does not push it away; it does nothing while no routine has any.
-        dev.rwilco.evidence.EvidenceWorker.schedule(this)
+        appScope.launch {
+            // Evidence that costs something to watch is watched only while a routine asks for it
+            // (0.220.0, the owner's "no pierdas de vista la batería"): the hourly read of apps and
+            // calls is booked while some active routine has one and cancelled when none has, and
+            // the activity transitions are registered for exactly the kinds asked for.
+            repository.open
+                .map { reminders ->
+                    reminders.any { it.status == dev.rwilco.model.Status.ACTIVE && it.pulledEvidence.isNotEmpty() } to
+                        dev.rwilco.evidence.ActivityWatch.wanted(reminders)
+                }
+                .distinctUntilChanged()
+                .collect { (pulled, kinds) ->
+                    runCatching {
+                        if (pulled) dev.rwilco.evidence.EvidenceWorker.schedule(this@RwilcoApplication)
+                        else dev.rwilco.evidence.EvidenceWorker.cancel(this@RwilcoApplication)
+                        dev.rwilco.evidence.ActivityWatch.sync(this@RwilcoApplication, kinds)
+                    }.onFailure { Log.e(TAG, "evidence watch sync failed", it) }
+                }
+        }
         appScope.launch {
             // The silent word every two or three days: booked while the switch is on (a booking
             // already there is kept, so a launch does not push it away), and gone when it is off.

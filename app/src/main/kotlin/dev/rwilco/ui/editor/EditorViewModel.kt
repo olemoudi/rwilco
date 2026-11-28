@@ -509,6 +509,9 @@ class EditorViewModel(
     fun openBluetoothPicker() = _state.update { it.openBluetoothPicker() }
     fun openAppPicker() = _state.update { it.openAppPicker() }
     fun openCallPicker() = _state.update { it.openCallPicker() }
+    fun openActivityPicker() = _state.update { it.openActivityPicker() }
+    fun addActivityEvidence(movement: dev.rwilco.model.ActivityKind, minutes: Int) =
+        _state.update { it.addActivityEvidence(movement, minutes, newEvidenceId()) }
     fun addAppEvidence(packageName: String, appName: String, minutes: Int) =
         _state.update { it.addAppEvidence(packageName, appName, minutes, newEvidenceId()) }
     fun addCallEvidence(name: String, number: String, minutes: Int) =

@@ -75,6 +75,10 @@ private fun evidenceResetWords(word: EvidenceWord): String = when (word.kind) {
     Evidence.KIND_BLUETOOTH -> stringResource(R.string.history_reset_bluetooth, word.label)
     Evidence.KIND_APP -> stringResource(R.string.history_reset_app, word.label)
     Evidence.KIND_CALL -> stringResource(R.string.history_reset_call, word.label)
+    Evidence.KIND_ACTIVITY -> stringResource(
+        R.string.history_reset_activity,
+        dev.rwilco.model.ActivityKind.entries.firstOrNull { it.name == word.label }?.let { stringResource(activityWord(it)).lowercase() } ?: word.label,
+    )
     else -> stringResource(R.string.history_reset_evidence)
 }
 

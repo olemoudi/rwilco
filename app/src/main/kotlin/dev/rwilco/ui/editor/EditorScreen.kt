@@ -872,11 +872,16 @@ fun EditorScreen(
                 onBluetooth = viewModel::openBluetoothPicker,
                 onApp = viewModel::openAppPicker,
                 onCall = viewModel::openCallPicker,
+                onActivity = viewModel::openActivityPicker,
                 onDismiss = viewModel::closeSheet,
                 contact = contact,
             )
             EditorSheet.PickApp -> AppPickerSheet(
                 onPick = { app, minutes -> viewModel.addAppEvidence(app.packageName, app.name, minutes) },
+                onDismiss = viewModel::closeSheet,
+            )
+            EditorSheet.PickActivity -> ActivityPickerSheet(
+                onPick = { movement, minutes -> viewModel.addActivityEvidence(movement, minutes) },
                 onDismiss = viewModel::closeSheet,
             )
             EditorSheet.PickCall -> CallPickerSheet(
