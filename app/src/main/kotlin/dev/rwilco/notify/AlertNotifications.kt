@@ -440,6 +440,8 @@ object AlertNotifications {
     fun evidenceWords(context: Context, evidence: Evidence): String = when (evidence) {
         is Evidence.OtherRoutine -> context.getString(R.string.notif_reset_routine, evidence.text)
         is Evidence.Bluetooth -> context.getString(R.string.notif_reset_bluetooth, evidence.name)
+        is Evidence.AppUse -> context.getString(R.string.notif_reset_app, evidence.appName)
+        is Evidence.Call -> context.getString(R.string.notif_reset_call, evidence.name)
     }
 
     /**

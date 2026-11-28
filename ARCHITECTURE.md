@@ -2956,6 +2956,26 @@ loud what DST and a change of zone do to a landing.
   the device (`BluetoothPickerSheet`, the paired list read off the main thread), the card says so
   when it is missing (`BluetoothPermissionRow`), and the diagnostics' permissions line carries
   `bluetooth=`. `BluetoothLinksTest` pins the book and the decision.
+- **Evidence read after the fact, before the app bothers anybody** (0.219.0, A3 + B4 + B5,
+  `PullEvidence.kt`, `evidence/PhoneRecords.kt`, `evidence/EvidenceWorker.kt`). An app's time on
+  screen (`Evidence.AppUse`: the usage log's resumes and pauses as `foregroundSpans`, added up from
+  the count's anchor by `usageReachedAt`, 0 = opened at all) and a call (`Evidence.Call`: the call
+  log, `sameNumber` on the last nine digits, `callReachedAt` the end of the first call long
+  enough) tell nobody as they happen and can be asked what happened since a moment. So
+  `ReminderFiring.pullLocked` asks them **before a question is put** (`ask`: counted, no question;
+  asked first, its card replaces the question and `askedAt` is stamped), **before a routine's
+  deadline or a contact's turn rings** (`fire`, `ruleIndex == null`: counted, not rung; a card
+  that asks first goes up beside the ring), and on an hourly `EvidenceWorker` round
+  (`lookForEvidence`) so the list does not say "No" about a thing done. What is found is dated to
+  when it happened (`vouchLocked` with a past `at`). Evidence read every hour would ask every hour,
+  so asking first now writes an `ASKED` line carrying the evidence's detail and `vouchLocked` does
+  not ask again about anything at or before it (a `DECLINED` counts as asked). An app asks first by
+  default (`addAppEvidence`), a call counts by itself. **Contacts get the evidence card**, offering
+  a call alone (`EvidenceKindSheet(contact)`). The person is picked through the system's phone
+  picker (`PickPhone`, `ACTION_PICK` on `Phone.CONTENT_URI`: readable without the contacts
+  permission); `READ_CALL_LOG` and usage access are asked for in their sheets. Unreadable is the
+  same as nothing found. `PullEvidenceTest` pins the reading, `RoutinePromptDeviceTest` a call
+  written into the emulator's log by the shell.
 - `ReminderScheduler` keeps one `setAlarmClock` armed per reminder — the only kind of alarm Doze
   never defers and the rate limiter never holds back — and writes the armed moment back to the
   row. **One pass at a time** (a mutex): passes come from six doors, and two side by side could

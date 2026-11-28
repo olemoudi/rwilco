@@ -1442,6 +1442,7 @@
     <string name="rule_resets_confirm">Asks before marking it done</string>
     <string name="editor_evidence_title">Marks itself done when…</string>
     <string name="editor_evidence_empty">Nothing marks it done but you. A place you go to, or another routine you do, can mark it for you.</string>
+    <string name="editor_evidence_empty_contact">Only you mark it. A phone call with them can mark it for you.</string>
     <string name="editor_evidence_add">Add what marks it done</string>
     <string name="evidence_sheet_title">What marks it done?</string>
     <string name="evidence_kind_place">A place</string>
@@ -1473,6 +1474,30 @@
     <string name="evidence_bt_row_for">Connected to «%1$s» for %2$s</string>
     <string name="notif_reset_bluetooth">Counted as done: connected to %1$s</string>
     <string name="history_reset_bluetooth">counted as done by connecting to %1$s</string>
+    <string name="evidence_kind_app">Using an app</string>
+    <string name="evidence_kind_app_hint">Ten minutes in an app, or just opening it — the bank\'s, for a bill</string>
+    <string name="evidence_kind_call">A phone call</string>
+    <string name="evidence_kind_call_hint">Talking to somebody for at least a minute</string>
+    <string name="evidence_app_sheet_title">Which app?</string>
+    <string name="evidence_app_permission">To know how long you spend in an app, Rwilco needs «Usage access».</string>
+    <string name="evidence_app_open_settings">Open settings</string>
+    <string name="evidence_app_search">Search</string>
+    <string name="evidence_app_on_open">On opening it</string>
+    <string name="evidence_app_at_least">%1$s on screen</string>
+    <string name="evidence_app_length_hint">The time adds up from the last time it was done. Asks before counting it, unless you change that on its row.</string>
+    <string name="evidence_app_row_open">On opening %1$s</string>
+    <string name="evidence_app_row_for">%2$s in %1$s</string>
+    <string name="evidence_call_sheet_title">With whom?</string>
+    <string name="evidence_call_permission">To see your calls, Rwilco needs to read the call log. It only looks at calls with this number.</string>
+    <string name="evidence_call_pick">Choose a contact</string>
+    <string name="evidence_call_change">Choose another</string>
+    <string name="evidence_call_length">A call of at least</string>
+    <string name="evidence_call_hint">Incoming or outgoing. WhatsApp and the like do not write to the call log.</string>
+    <string name="evidence_call_row">A call with %1$s of %2$s or more</string>
+    <string name="notif_reset_app">Counted as done: you used %1$s</string>
+    <string name="notif_reset_call">Counted as done: you talked to %1$s</string>
+    <string name="history_reset_app">counted as done by using %1$s</string>
+    <string name="history_reset_call">counted as done by a call with %1$s</string>
     <string name="place_means_inside">Being there is enough: if you are already there when everything else is due, it rings. And it rings once a round: staying there does not ring it again until you mark it done or «Comes back» starts a new round.</string>
     <string name="place_means_outside">Being away is enough: if you are already away when everything else is due, it rings. And it rings once a round: staying away does not ring it again until you mark it done or «Comes back» starts a new round.</string>
     <string name="place_means_arriving">It has to see you arrive. If you are already there, it waits until you leave and come back.</string>
@@ -1926,6 +1951,11 @@
         <item>The Sound settings can now be listened to properly: the phone\'s alarm volume is a slider right there, so a sound can be chosen at the level it will actually arrive at; «Oírlo en continuo» plays it the way a full-screen reminder does, round and round (and stops itself after half a minute); and every one of those buttons turns into «Parar» while it is playing.</item>
     </string-array>
 
+    <string-array name="whats_new_0_219_0">
+        <item>Before asking about a routine, or ringing its deadline, the app looks at whether you have already done it. If it finds proof, it counts it at the time it happened and leaves you alone. It also looks every hour, so the list does not say «No» about something already done.</item>
+        <item>Using an app can mark a routine: «10 min in Duolingo», or just opening the bank\'s to pay a bill. The time adds up from the last time it was done. By default it asks before counting it, because opening an app is not always doing it. It needs «Usage access».</item>
+        <item>A call too: «a call with Ana of 1 min or more», incoming or outgoing. It works for keep-in-touch contacts, which now have this card, and for any routine. The person is picked with the phone\'s own picker, and the app only reads calls with that number. WhatsApp and the like do not write to the call log.</item>
+    </string-array>
     <string-array name="whats_new_0_218_0">
         <item>A Bluetooth device can mark a routine: «Connected to «My car» for 10 min» counts «Move the car» as done when the car disconnects, at the time it disconnected. It can also count the moment it connects. A short drop (a tunnel, a petrol station) is still the same drive.</item>
         <item>Android Auto comes in this way: Android does not tell apps the phone went into car mode, but it does tell them the car\'s Bluetooth connected, which is the same signal.</item>

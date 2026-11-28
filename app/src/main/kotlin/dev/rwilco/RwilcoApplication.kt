@@ -377,6 +377,9 @@ class RwilcoApplication : Application() {
                 .distinctUntilChanged()
                 .collect { wifiOnly -> UpdateWorker.schedule(this@RwilcoApplication, wifiOnly) }
         }
+        // The hourly read of evidence the phone only knows afterwards (0.219.0): kept, not
+        // replaced, so a launch does not push it away; it does nothing while no routine has any.
+        dev.rwilco.evidence.EvidenceWorker.schedule(this)
         appScope.launch {
             // The silent word every two or three days: booked while the switch is on (a booking
             // already there is kept, so a launch does not push it away), and gone when it is off.

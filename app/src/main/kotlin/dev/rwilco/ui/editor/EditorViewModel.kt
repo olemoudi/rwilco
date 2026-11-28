@@ -507,6 +507,12 @@ class EditorViewModel(
     fun openEvidencePlace() = _state.update { it.openEvidencePlace() }
     fun openRoutinePicker() = _state.update { it.openRoutinePicker() }
     fun openBluetoothPicker() = _state.update { it.openBluetoothPicker() }
+    fun openAppPicker() = _state.update { it.openAppPicker() }
+    fun openCallPicker() = _state.update { it.openCallPicker() }
+    fun addAppEvidence(packageName: String, appName: String, minutes: Int) =
+        _state.update { it.addAppEvidence(packageName, appName, minutes, newEvidenceId()) }
+    fun addCallEvidence(name: String, number: String, minutes: Int) =
+        _state.update { it.addCallEvidence(name, number, minutes, newEvidenceId()) }
     fun addBluetoothEvidence(address: String, name: String, minutes: Int) =
         _state.update { it.addBluetoothEvidence(address, name, minutes, newEvidenceId()) }
     fun addRoutineEvidence(routineId: String, text: String) =

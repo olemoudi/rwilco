@@ -882,6 +882,22 @@ class EditorStateTest {
     }
 
     @Test
+    fun `an app asks first and a call counts by itself, and picking either again does not add a row`() {
+        val routine = blank.withText("Inglés").setRecurrence(Recurrence.Since(1, RecurrenceUnit.DAYS))
+        assertEquals(EditorSheet.PickApp, routine.openAppPicker().sheet)
+        assertEquals(EditorSheet.PickCall, routine.openCallPicker().sheet)
+        val app = routine.addAppEvidence("com.duolingo", "Duolingo", 10, "a").addAppEvidence("com.duolingo", "Duolingo", 20, "b")
+        val use = (app.draft.recurrence as Recurrence.Since).evidence.single() as dev.rwilco.model.Evidence.AppUse
+        assertEquals(20, use.minMinutes)
+        assertTrue(use.confirm, "an app asks first")
+        val call = routine.addCallEvidence("Ana", "600112233", 3, "c").addCallEvidence("Ana", "+34 911 22 33 44", 1, "d")
+        val ana = (call.draft.recurrence as Recurrence.Since).evidence.single() as dev.rwilco.model.Evidence.Call
+        assertEquals(listOf("600112233", "+34 911 22 33 44"), ana.numbers)
+        assertEquals(60, ana.minSeconds)
+        assertFalse(ana.confirm, "a call counts by itself")
+    }
+
+    @Test
     fun `a rule that is not a question is named under a routine, and a preset from one keeps no start`() {
         val garage = Trigger.Location(40.4, -3.7, 150, Presence.OUTSIDE, "Garaje")
         val nine = Trigger.TimeOfDay(LocalTime.of(9, 0))

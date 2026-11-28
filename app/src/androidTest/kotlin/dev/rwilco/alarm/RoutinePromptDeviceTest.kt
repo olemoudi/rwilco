@@ -216,6 +216,34 @@ class RoutinePromptDeviceTest {
     }
 
     /**
+     * "Mirar antes de molestar" (A3, B5; 0.219.0): a call in the phone's own log, after the count
+     * began, with the routine's number and long enough, counts it done — dated to when the call
+     * ended — on the hourly read and before a question is put; the question then is not put.
+     */
+    @Test
+    fun aCallInTheLogCountsTheRoutineBeforeItAsks() = runBlocking {
+        val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+        ui.grantRuntimePermission(context.packageName, Manifest.permission.READ_CALL_LOG)
+        val car = app.repository.get(id)!!
+        val call = Evidence.Call("call", listOf("+34 600 11 22 33"), "Ana", minSeconds = 60)
+        app.repository.save(car.copy(recurrence = Recurrence.Since(21, RecurrenceUnit.DAYS, evidence = listOf(call))))
+        // The shell may write the call log; the app only reads it. Two minutes, ended ten minutes ago.
+        val start = app.clock.instant().minus(Duration.ofMinutes(12)).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+        ui.executeShellCommand(
+            "content insert --uri content://call_log/calls --bind number:s:600112233 --bind duration:i:120 --bind type:i:2 --bind date:l:${start.toEpochMilli()} --bind new:i:0",
+        ).close()
+        Thread.sleep(500)
+        // A question about to be put finds it first: no card, and the count runs from the call.
+        app.firing.ask(id, ruleIndex = 1, viaPlace = false)
+        assertEquals(start.plusSeconds(120), app.repository.get(id)!!.lastDealtAt)
+        assertNull("no question about a thing already done", posted(context.getString(R.string.notif_routine_question, "Mover el coche")))
+        assertEquals(context.getString(R.string.notif_reset_call, "Ana"), posted(context.getString(R.string.notif_reset_title, "Mover el coche"))!!.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+        // Read again on the hourly round: the same call is the round already counted.
+        app.firing.lookForEvidence()
+        assertEquals(1, app.repository.historyAsWritten(id).count { it.kind == FiringKind.RESET })
+    }
+
+    /**
      * "La compra": two places that only count together (0.216.0). The first one crossed is a line
      * in the history and nothing else — no count moved, nothing in the shade — the same crossing
      * reported twice is still one, and the second place completes the round: the count starts

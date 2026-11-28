@@ -670,8 +670,10 @@ fun EditorScreen(
                     )
                 }
                 // «Se marca sola cuando…» (0.217.0): what counts a routine as done without a tap.
-                // Not on a contact, whose "hablado" is the one answer it has.
-                if (routine && !contact) EditorSection(
+                // On a contact too since 0.219.0, where the one thing offered is a call: its
+                // "hablado" is the answer, and the call log can give it. Not while a contact is
+                // being created, which asks for the name alone.
+                if (routine && !creatingContact) EditorSection(
                     title = stringResource(R.string.editor_evidence_title),
                     icon = Icons.Outlined.TaskAlt,
                     note = stringResource(R.string.editor_optional),
@@ -703,6 +705,7 @@ fun EditorScreen(
                         onRemoveCondition = viewModel::removeCondition,
                         onEvidenceConfirm = viewModel::setEvidenceConfirm,
                         onRemoveEvidence = viewModel::removeEvidence,
+                        contact = contact,
                     )
                 }
                 if (!creatingContact) EditorSection(
@@ -867,6 +870,17 @@ fun EditorScreen(
                 onPlace = viewModel::openEvidencePlace,
                 onRoutine = viewModel::openRoutinePicker,
                 onBluetooth = viewModel::openBluetoothPicker,
+                onApp = viewModel::openAppPicker,
+                onCall = viewModel::openCallPicker,
+                onDismiss = viewModel::closeSheet,
+                contact = contact,
+            )
+            EditorSheet.PickApp -> AppPickerSheet(
+                onPick = { app, minutes -> viewModel.addAppEvidence(app.packageName, app.name, minutes) },
+                onDismiss = viewModel::closeSheet,
+            )
+            EditorSheet.PickCall -> CallPickerSheet(
+                onPick = { picked, minutes -> viewModel.addCallEvidence(picked.name, picked.number, minutes) },
                 onDismiss = viewModel::closeSheet,
             )
             EditorSheet.PickBluetooth -> BluetoothPickerSheet(

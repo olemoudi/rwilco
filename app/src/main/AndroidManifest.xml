@@ -63,6 +63,10 @@
     <uses-permission
         android:name="android.permission.BLUETOOTH"
         android:maxSdkVersion="30" />
+    <!-- A call as evidence (0.219.0, "una llamada con Ana de al menos un minuto"): only the calls
+         with the numbers a routine names are read, and only when the routine is about to ask
+         or ring. Asked for in the sheet that picks the person. -->
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
 
     <!-- allowBackup off: reminders are personal, and the backup story is deliberately the app's
          own (the vault: sealed with the person's passphrase, off by default — see vault/), not a
@@ -72,6 +76,12 @@
     <queries>
         <intent>
             <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <!-- The apps a routine can count by (0.219.0, "diez minutos en Duolingo"): the ones with a
+             launcher icon, which is what somebody means by an app. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
 

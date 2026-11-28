@@ -1427,6 +1427,7 @@
     <string name="rule_resets_confirm">Pregunta antes de marcarla hecha</string>
     <string name="editor_evidence_title">Se marca sola cuando…</string>
     <string name="editor_evidence_empty">Sólo la marcas tú. Un lugar al que vas, u otra rutina que haces, pueden marcarla por ti.</string>
+    <string name="editor_evidence_empty_contact">Solo lo marcas tú. Una llamada con esta persona puede marcarlo por ti.</string>
     <string name="editor_evidence_add">Añadir lo que la marca hecha</string>
     <string name="evidence_sheet_title">¿Qué la marca hecha?</string>
     <string name="evidence_kind_place">Un lugar</string>
@@ -1458,6 +1459,30 @@
     <string name="evidence_bt_row_for">Conectado a «%1$s» durante %2$s</string>
     <string name="notif_reset_bluetooth">Contada como hecha: conectado a %1$s</string>
     <string name="history_reset_bluetooth">contada como hecha al conectar con %1$s</string>
+    <string name="evidence_kind_app">Usar una app</string>
+    <string name="evidence_kind_app_hint">Diez minutos en una app, o solo abrirla: la del banco, para un recibo</string>
+    <string name="evidence_kind_call">Una llamada</string>
+    <string name="evidence_kind_call_hint">Hablar por teléfono con alguien al menos un minuto</string>
+    <string name="evidence_app_sheet_title">¿Qué app?</string>
+    <string name="evidence_app_permission">Para saber cuánto tiempo usas una app, Rwilco necesita el «Acceso a datos de uso».</string>
+    <string name="evidence_app_open_settings">Abrir ajustes</string>
+    <string name="evidence_app_search">Buscar</string>
+    <string name="evidence_app_on_open">Al abrirla</string>
+    <string name="evidence_app_at_least">%1$s en pantalla</string>
+    <string name="evidence_app_length_hint">El tiempo se suma desde la última vez que la hiciste. Pregunta antes de contarla, salvo que lo cambies en su fila.</string>
+    <string name="evidence_app_row_open">Al abrir %1$s</string>
+    <string name="evidence_app_row_for">%2$s en %1$s</string>
+    <string name="evidence_call_sheet_title">¿Con quién?</string>
+    <string name="evidence_call_permission">Para ver tus llamadas, Rwilco necesita leer el registro de llamadas. Solo mira las de este número.</string>
+    <string name="evidence_call_pick">Elegir contacto</string>
+    <string name="evidence_call_change">Elegir otro</string>
+    <string name="evidence_call_length">Una llamada de al menos</string>
+    <string name="evidence_call_hint">Entrantes o salientes. WhatsApp y similares no quedan en ese registro.</string>
+    <string name="evidence_call_row">Una llamada con %1$s de %2$s o más</string>
+    <string name="notif_reset_app">Contada como hecha: usaste %1$s</string>
+    <string name="notif_reset_call">Contada como hecha: hablaste con %1$s</string>
+    <string name="history_reset_app">contada como hecha al usar %1$s</string>
+    <string name="history_reset_call">contada como hecha por una llamada con %1$s</string>
     <string name="place_means_inside">Basta con que estés allí: si ya estás cuando toque todo lo demás, suena. Y suena una vez por ronda: seguir allí no lo repite hasta que lo marques como hecho o «Vuelve» empiece otra.</string>
     <string name="place_means_outside">Basta con que no estés allí: si ya estás fuera cuando toque todo lo demás, suena. Y suena una vez por ronda: seguir fuera no lo repite hasta que lo marques como hecho o «Vuelve» empiece otra.</string>
     <string name="place_means_arriving">Tiene que verte llegar. Si ya estás allí, espera a que salgas y vuelvas.</string>
@@ -1911,6 +1936,11 @@
         <item>Los ajustes de sonido ya se pueden escuchar en condiciones: el volumen de alarma del móvil es un deslizador ahí mismo, para elegir un sonido al volumen al que va a llegar de verdad; «Oírlo en continuo» lo reproduce como lo hace un aviso a pantalla completa, una y otra vez (y se para solo a los treinta segundos); y cada uno de esos botones pasa a ser «Parar» mientras suena.</item>
     </string-array>
 
+    <string-array name="whats_new_0_219_0">
+        <item>Antes de preguntarte por una rutina, o de que suene su plazo, la app mira si ya la has hecho. Si encuentra prueba, la cuenta con la hora en que pasó y no te molesta. Además lo revisa cada hora, para que la lista no diga «No» de algo ya hecho.</item>
+        <item>Usar una app puede marcar una rutina: «10 min en Duolingo», o solo abrir la del banco para pagar un recibo. El tiempo se suma desde la última vez que la hiciste. Por defecto pregunta antes de contarla, porque abrir una app no siempre es hacerlo. Necesita el «Acceso a datos de uso».</item>
+        <item>Una llamada también: «una llamada con Ana de 1 min o más», entrante o saliente. Vale para los contactos de «mantener el contacto», que ahora tienen esta tarjeta, y para cualquier rutina. El contacto se elige con el selector del propio móvil y la app solo lee las llamadas de ese número. WhatsApp y similares no quedan en el registro de llamadas.</item>
+    </string-array>
     <string-array name="whats_new_0_218_0">
         <item>Un dispositivo Bluetooth puede marcar una rutina: «Conectado a «Mi coche» durante 10 min» cuenta «Mover el coche» como hecha cuando el coche se desconecta, con la hora en que se desconectó. También puede contar en cuanto conecta. Si el Bluetooth se corta un momento (un túnel, una gasolinera), sigue siendo el mismo viaje.</item>
         <item>Android Auto entra por aquí: Android no avisa a las apps de que el móvil entra en modo coche, pero sí de que se conecta el Bluetooth del coche, que es la misma señal.</item>

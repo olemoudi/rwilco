@@ -90,9 +90,57 @@ sealed interface Evidence {
         override val label: String get() = name
     }
 
+    /**
+     * "Diez minutos en Duolingo", "abrir la app del banco" (B4, 0.219.0): an app's time on screen
+     * since the last "hecho", added up, reaching [minMinutes] — 0 is opening it at all. Read after
+     * the fact ([PullEvidence]), so it asks first by default: an app opened is likelier than a
+     * device connected to be something other than the deed.
+     */
+    @OptIn(ExperimentalSerializationApi::class)
+    @Serializable
+    @SerialName("app")
+    data class AppUse(
+        override val id: String,
+        val packageName: String,
+        val appName: String,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val minMinutes: Int = 0,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        override val confirm: Boolean = false,
+    ) : Evidence {
+        override val kindKey: String get() = KIND_APP
+        override val label: String get() = appName
+    }
+
+    /**
+     * "Una llamada con Ana de al menos un minuto" (B5, 0.219.0): the phone's call log, in or out,
+     * with one of [numbers], lasting [minSeconds]. A contact's "hablado" is the obvious one; any
+     * routine can have it ("llamar al seguro"). WhatsApp and the like do not write to that log.
+     */
+    @OptIn(ExperimentalSerializationApi::class)
+    @Serializable
+    @SerialName("call")
+    data class Call(
+        override val id: String,
+        val numbers: List<String>,
+        val name: String,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val minSeconds: Int = DEFAULT_CALL_SECONDS,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        override val confirm: Boolean = false,
+    ) : Evidence {
+        override val kindKey: String get() = KIND_CALL
+        override val label: String get() = name
+    }
+
     companion object {
         const val KIND_ROUTINE = "routine"
         const val KIND_BLUETOOTH = "bluetooth"
+        const val KIND_APP = "app"
+        const val KIND_CALL = "call"
+
+        /** A call that counts: long enough to have said something. */
+        const val DEFAULT_CALL_SECONDS = 60
     }
 }
 
@@ -103,6 +151,8 @@ object TolerantEvidence : TolerantList<Evidence>(Evidence.serializer())
 fun Evidence.withConfirm(confirm: Boolean): Evidence = when (this) {
     is Evidence.OtherRoutine -> copy(confirm = confirm)
     is Evidence.Bluetooth -> copy(confirm = confirm)
+    is Evidence.AppUse -> copy(confirm = confirm)
+    is Evidence.Call -> copy(confirm = confirm)
 }
 
 /** The evidence a routine carries; empty for anything that is not one. */

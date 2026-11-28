@@ -223,6 +223,12 @@ sealed interface EditorSheet {
     /** Which paired device counts as having done it ([dev.rwilco.model.Evidence.Bluetooth]). */
     data object PickBluetooth : EditorSheet
 
+    /** Which app's time on screen counts ([dev.rwilco.model.Evidence.AppUse]). */
+    data object PickApp : EditorSheet
+
+    /** Whose call counts ([dev.rwilco.model.Evidence.Call]). */
+    data object PickCall : EditorSheet
+
     /** A restriction on the rule at [ruleIndex]; [conditionIndex] is null when adding one. */
     data class ConfigureCondition(val ruleIndex: Int, val conditionIndex: Int?, val initial: Condition?) : EditorSheet
 
@@ -863,6 +869,38 @@ fun EditorUiState.addBluetoothEvidence(address: String, name: String, minutes: I
         val same = list.indexOfFirst { it is Evidence.Bluetooth && it.address.equals(address, ignoreCase = true) }
         if (same >= 0) list.mapIndexed { i, it -> if (i == same) (it as Evidence.Bluetooth).copy(minMinutes = minutes.coerceAtLeast(0), name = name) else it }
         else list + Evidence.Bluetooth(id = newId, address = address, name = name, minMinutes = minutes.coerceAtLeast(0))
+    }.copy(sheet = EditorSheet.None)
+
+fun EditorUiState.openAppPicker(): EditorUiState = copy(sheet = EditorSheet.PickApp)
+
+fun EditorUiState.openCallPicker(): EditorUiState = copy(sheet = EditorSheet.PickCall)
+
+/**
+ * "[minutes] en [appName]": an app as evidence, **asking first** — an app opened is likelier than
+ * a device connected to be something other than the deed. The same app again replaces its length.
+ */
+fun EditorUiState.addAppEvidence(packageName: String, appName: String, minutes: Int, newId: String): EditorUiState =
+    withEvidence { list ->
+        val same = list.indexOfFirst { it is Evidence.AppUse && it.packageName == packageName }
+        if (same >= 0) list.mapIndexed { i, it -> if (i == same) (it as Evidence.AppUse).copy(minMinutes = minutes.coerceAtLeast(0)) else it }
+        else list + Evidence.AppUse(id = newId, packageName = packageName, appName = appName, minMinutes = minutes.coerceAtLeast(0), confirm = true)
+    }.copy(sheet = EditorSheet.None)
+
+/**
+ * "Una llamada con [name] de al menos [minutes]": a call as evidence, counting by itself. The same
+ * person picked again (by name) gains the number rather than a second row.
+ */
+fun EditorUiState.addCallEvidence(name: String, number: String, minutes: Int, newId: String): EditorUiState =
+    withEvidence { list ->
+        val same = list.indexOfFirst { it is Evidence.Call && it.name == name }
+        val seconds = minutes.coerceAtLeast(1) * 60
+        if (same >= 0) {
+            list.mapIndexed { i, it ->
+                if (i != same) it else (it as Evidence.Call).let { call -> call.copy(numbers = (call.numbers + number).distinct(), minSeconds = seconds) }
+            }
+        } else {
+            list + Evidence.Call(id = newId, numbers = listOf(number), name = name, minSeconds = seconds)
+        }
     }.copy(sheet = EditorSheet.None)
 
 fun EditorUiState.removeEvidence(id: String): EditorUiState = withEvidence { list -> list.filterNot { it.id == id } }

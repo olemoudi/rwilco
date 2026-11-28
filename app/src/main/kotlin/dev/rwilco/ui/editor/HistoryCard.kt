@@ -73,6 +73,8 @@ fun HistoryList(history: List<FiringEvent>, today: LocalDate, zone: ZoneId) {
 private fun evidenceResetWords(word: EvidenceWord): String = when (word.kind) {
     Evidence.KIND_ROUTINE -> stringResource(R.string.history_reset_routine, word.label)
     Evidence.KIND_BLUETOOTH -> stringResource(R.string.history_reset_bluetooth, word.label)
+    Evidence.KIND_APP -> stringResource(R.string.history_reset_app, word.label)
+    Evidence.KIND_CALL -> stringResource(R.string.history_reset_call, word.label)
     else -> stringResource(R.string.history_reset_evidence)
 }
 
