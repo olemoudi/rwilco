@@ -97,7 +97,25 @@ fun Reminder.promptLookFrom(now: Instant, zone: ZoneId, dayStart: LocalTime = DE
  */
 fun Reminder.promptsAllowed(now: Instant): Boolean =
     status == Status.ACTIVE && isRoutine && !awaitingAnswer(now) &&
-        (snoozedUntil?.let { it <= now } ?: true) && snoozedToPlace == null
+        (snoozedUntil?.let { it <= now } ?: true) && snoozedToPlace == null &&
+        // «¿Cuándo lo haces?» (D2): somebody who named a moment is not asked before it.
+        (plannedAt == null || planAsked)
+
+/** Whether the question at the promised moment ([Reminder.plannedAt]) has been put: the plan is spent. */
+val Reminder.planAsked: Boolean get() = plannedAt?.let { plan -> askedAt?.let { it >= plan } } == true
+
+/**
+ * The promised moment, while its question is still owed (D2, 0.222.0): what the asking alarm is
+ * set for instead of the rules' next moment. Null when there is none, when it was already put,
+ * and when nothing may be asked anyway (ringing, put off, paused). **May be in the past**: a
+ * moment the phone slept through is put at once, as every owed question is.
+ */
+fun Reminder.planOwed(now: Instant): Instant? {
+    val plan = plannedAt ?: return null
+    if (planAsked || status != Status.ACTIVE || !isRoutine || awaitingAnswer(now)) return null
+    if ((snoozedUntil?.let { it > now } == true) || snoozedToPlace != null) return null
+    return plan
+}
 
 /** A place that counts as having done it, rather than asking. Only a place can vouch for a deed. */
 val TriggerRule.resetsRoutine: Boolean get() = resets && trigger is Trigger.Location
@@ -119,6 +137,8 @@ fun Reminder.nextPrompt(
     dayStart: LocalTime = DEFAULT_DAY_START,
     shape: DayShape = DayShape.DEFAULT,
 ): Wake? {
+    // A promised moment outranks every rule: nothing else is asked before it (promptsAllowed).
+    planOwed(now)?.let { return Wake(it, null) }
     if (!promptsAllowed(now)) return null
     val from = promptLookFrom(now, zone, dayStart)
     return rules.withIndex().mapNotNull { (index, rule) ->

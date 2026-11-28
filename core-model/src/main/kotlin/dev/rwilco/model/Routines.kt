@@ -180,6 +180,7 @@ fun Reminder.doneEarlier(at: Instant, now: Instant): Reminder {
         expiresAt = null,
         armedFor = null,
         armedRule = null,
+        plannedAt = null,
         lastFiredAt = lastFiredAt.takeUnless { rangAfter },
         lastFiredRule = lastFiredRule.takeUnless { rangAfter },
         nudgedAt = nudgedAt.takeUnless { rangAfter },

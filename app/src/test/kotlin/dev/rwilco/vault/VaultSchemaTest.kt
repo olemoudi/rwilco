@@ -88,6 +88,8 @@ class VaultSchemaTest {
             "contactCloseness", "contactCadenceByHand", "contactDays", "contactWindow",
             // Room v17: a ring put off until its own rules ring it again; older rows were never put off so.
             "snoozedToRules",
+            // Room v18: the moment a routine's owner said they would do it; older rows promised nothing.
+            "plannedAt",
         )
 
         /** `firing_event` as Room v9 made it, carried in the vault since 0.168.0. */

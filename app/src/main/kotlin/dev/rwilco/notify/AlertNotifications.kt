@@ -336,7 +336,7 @@ object AlertNotifications {
      * through, and "todavía no", which takes the card down and writes nothing. Silent outside
      * the hours somebody is up ([awake]); tapping the card opens the routines. See Prompt.kt.
      */
-    fun ask(context: Context, reminder: Reminder, elapsed: Duration, dueIn: Duration?, awake: Boolean) {
+    fun ask(context: Context, reminder: Reminder, elapsed: Duration, dueIn: Duration?, awake: Boolean, planned: Boolean = false) {
         ensureQuietChannels(context)
         val ago = context.getString(R.string.countdown_ago, spanWords(context, elapsed))
         val due = dueIn?.let { left ->
@@ -345,7 +345,8 @@ object AlertNotifications {
         }
         val builder = NotificationCompat.Builder(context, CHANNEL_ASK)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(context.getString(R.string.notif_routine_question, reminder.text))
+            // At the moment somebody promised (D2): the promise is the question.
+            .setContentTitle(context.getString(if (planned) R.string.notif_plan_question else R.string.notif_routine_question, reminder.text))
             .setContentText(listOfNotNull(ago, due).joinToString(context.getString(R.string.common_separator)))
             .setContentIntent(routinesIntent(context, askNotificationId(reminder.id), reminder.id))
             .setAutoCancel(true)
@@ -359,6 +360,8 @@ object AlertNotifications {
             .setColor(ROUTINE_ARGB)
             .addAction(0, context.getString(R.string.notif_ask_yes), actionIntent(context, reminder.id, AlertActionReceiver.ACTION_DONE, null))
             .addAction(0, context.getString(R.string.notif_ask_later), actionIntent(context, reminder.id, AlertActionReceiver.ACTION_LATER, null))
+            // «¿Cuándo?» (D2): the routines, with the plan sheet open on this one.
+            .addAction(0, context.getString(R.string.notif_ask_when), planIntent(context, reminder.id))
         if (reminder.tags.isNotEmpty()) builder.setSubText(reminder.tags.joinToString(context.getString(R.string.common_separator)))
         runCatching { NotificationManagerCompat.from(context).notify(askNotificationId(reminder.id), builder.build()) }
     }
@@ -624,6 +627,16 @@ object AlertNotifications {
         Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(MainActivity.EXTRA_DESTINATION, MainActivity.routineDestination(focus)),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    /** The routines, with the plan sheet open on [id] (D2). Its own request code, or it would be the card's body. */
+    private fun planIntent(context: Context, id: String): PendingIntent = PendingIntent.getActivity(
+        context,
+        ("plan:$id").hashCode(),
+        Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(MainActivity.EXTRA_DESTINATION, MainActivity.routinePlanDestination(id)),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 

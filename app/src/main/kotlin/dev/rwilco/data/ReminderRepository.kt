@@ -104,6 +104,8 @@ class ReminderRepository(
      * coming and has been dealt with before it could ring, or null when the thing dealt with was
      * a firing that had already happened.
      */
+    suspend fun setPlannedAt(id: String, at: Instant?) = dao.setPlannedAt(id, at?.toEpochMilli())
+
     suspend fun dealtWith(id: String, at: Instant, status: Status, through: Instant?, expiresAt: Instant?) {
         val millis = at.toEpochMilli()
         dao.dealtWith(id, millis, status.name, if (status == Status.DONE) millis else null, through?.toEpochMilli(), expiresAt?.toEpochMilli())

@@ -120,6 +120,14 @@ data class Reminder(
      */
     val pausedAt: Instant? = null,
     /**
+     * «¿Cuándo lo haces?» (D2, 0.222.0): the moment a routine's owner said they would do it, before
+     * its deadline. Until then its questions keep quiet; at it, one question is put ("dijiste
+     * que ahora"); and if the deadline still rings, it says what was promised. Cleared by every
+     * "hecho" (`dealtWith`, [doneEarlier]); spent, not cleared, by the question at it — the ring
+     * still wants to say it ([Reminder.planAsked]).
+     */
+    val plannedAt: Instant? = null,
+    /**
      * Which rule [lastFiredAt] rang for; null when the ring had no rule behind it (a snooze, a
      * recurrence's own moment) — and for every row written before the column existed.
      *

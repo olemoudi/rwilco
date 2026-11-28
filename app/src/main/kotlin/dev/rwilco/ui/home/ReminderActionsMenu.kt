@@ -47,6 +47,7 @@ import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.EventAvailable
+import androidx.compose.material.icons.outlined.EventNote
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -128,6 +129,8 @@ fun ReminderActionsMenu(
      * is not an answer — anything that is not a routine, and a routine that rests.
      */
     onDoneEarlier: (() -> Unit)? = null,
+    /** «¿Cuándo lo haces?» (D2, 0.222.0): a routine not yet owed, promised to a moment. Null elsewhere. */
+    onPlan: (() -> Unit)? = null,
     /**
      * "Lo hice a su hora": the moment a routine's "hecho" would be dated to — its deadline — in
      * words; null wherever that is not an answer (see [dev.rwilco.model.doneOnTimeAt]).
@@ -209,6 +212,14 @@ fun ReminderActionsMenu(
                     // "Hecho" is always *now*, which is right for the tap and wrong for the day
                     // after: watered on Saturday, remembered on Tuesday, and the count was three
                     // days off for three weeks. The same answer, about another day (0.134.0).
+                    if (onPlan != null) {
+                        ActionRow(
+                            icon = Icons.Outlined.EventNote,
+                            label = stringResource(R.string.routines_plan),
+                            hint = stringResource(R.string.routines_plan_hint),
+                            onClick = onPlan,
+                        )
+                    }
                     if (onDoneEarlier != null) {
                         ActionRow(
                             icon = Icons.Outlined.EventAvailable,

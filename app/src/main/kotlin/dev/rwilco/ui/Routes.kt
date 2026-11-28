@@ -56,7 +56,7 @@ object Routes {
      * tapped there has to land on the routine it names rather than at the top of a list.
      */
     @Serializable
-    data class Routines(val focus: String? = null)
+    data class Routines(val focus: String? = null, val plan: Boolean = false)
 
     @Serializable
     data object Settings

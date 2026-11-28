@@ -103,6 +103,8 @@ data class ReminderEntity(
     val contactWindow: String? = null,
     /** Put off until its own rules ring it again; false (every older row) is no such snooze. */
     val snoozedToRules: Boolean = false,
+    /** When a routine's owner said they would do it (0.222.0); null (every older row) is no plan. */
+    val plannedAt: Long? = null,
 )
 
 /** The stored form of no recurrence, and what every row written before v5 gets. */
@@ -157,6 +159,7 @@ fun ReminderEntity.toDomain(zone: ZoneId = ZoneId.systemDefault()): Reminder = R
     contactDays = decodeDays(contactDays),
     contactWindow = decodeWindow(contactWindow),
     snoozedToRules = snoozedToRules,
+    plannedAt = plannedAt?.let(Instant::ofEpochMilli),
 ).foldRepeats(zone)
 
 fun Reminder.toEntity(): ReminderEntity = ReminderEntity(
@@ -192,6 +195,7 @@ fun Reminder.toEntity(): ReminderEntity = ReminderEntity(
     contactDays = contactDays?.let(::encodeDays),
     contactWindow = contactWindow?.let(::encodeWindow),
     snoozedToRules = snoozedToRules,
+    plannedAt = plannedAt?.toEpochMilli(),
 )
 
 /** Day names, "WEDNESDAY,FRIDAY": plain text for the same reason [encodeIndices] is. */

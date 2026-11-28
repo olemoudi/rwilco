@@ -106,7 +106,10 @@ fun Reminder.summaryLine(context: android.content.Context, defaultTime: LocalTim
 fun routineRingReason(words: Words, reminder: Reminder, today: LocalDate, due: ZonedDateTime): String {
     val span = recurrenceLabel(words, reminder.recurrence, today).replaceFirstChar { it.lowercase(words.locale) }
     val ranOut = dayWord(words, due.toLocalDate(), today) + " " + TimeText.time(due.toLocalTime(), words.is24h, words.locale)
-    return words.get(R.string.notif_routine_reason, span, ranOut)
+    val reason = words.get(R.string.notif_routine_reason, span, ranOut)
+    // «¿Cuándo lo haces?» (D2): a deadline that rings after a promise says what was promised.
+    val plan = reminder.plannedAt?.atZone(due.zone) ?: return reason
+    return words.get(R.string.notif_routine_reason_plan, reason, dayWord(words, plan.toLocalDate(), today) + " " + TimeText.time(plan.toLocalTime(), words.is24h, words.locale))
 }
 
 /**

@@ -20,7 +20,7 @@ abstract class RwilcoDatabase : RoomDatabase() {
 
     companion object {
         /** A named constant so MigrationChainTest can assert the chain reaches it. */
-        const val VERSION = 17
+        const val VERSION = 18
         private const val NAME = "rwilco.db"
 
         /** One entry per version step; `// vN: what it added` on each. */
@@ -183,6 +183,13 @@ abstract class RwilcoDatabase : RoomDatabase() {
             object : Migration(16, 17) {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     db.execSQL("ALTER TABLE reminder ADD COLUMN snoozedToRules INTEGER NOT NULL DEFAULT 0")
+                }
+            },
+            // v18: «¿Cuándo lo haces?», the moment a routine's owner said they would do it. Null
+            // on every existing row, which reads as no plan.
+            object : Migration(17, 18) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE reminder ADD COLUMN plannedAt INTEGER")
                 }
             },
         )

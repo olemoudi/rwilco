@@ -166,7 +166,14 @@ class MainActivity : ComponentActivity() {
         fun routineDestination(id: String): String = ROUTINE_PREFIX + id
 
         fun routineIdIn(destination: String?): String? =
-            destination?.takeIf { it.startsWith(ROUTINE_PREFIX) }?.removePrefix(ROUTINE_PREFIX)
+            destination?.takeIf { it.startsWith(ROUTINE_PREFIX) }?.removePrefix(ROUTINE_PREFIX)?.removeSuffix(PLAN_SUFFIX)
+
+        private const val PLAN_SUFFIX = "#plan"
+
+        /** The routines, with «¿Cuándo lo haces?» open on one of them: the question card's third answer (0.222.0). */
+        fun routinePlanDestination(id: String): String = ROUTINE_PREFIX + id + PLAN_SUFFIX
+
+        fun routinePlanIn(destination: String?): Boolean = routineIdIn(destination) != null && destination!!.endsWith(PLAN_SUFFIX)
         private const val REMINDER_PREFIX = "reminder:"
 
         fun reminderDestination(id: String): String = REMINDER_PREFIX + id

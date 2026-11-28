@@ -122,10 +122,14 @@ interface ReminderDao {
      * process that dies in the middle cannot leave a round closed and its anchor unmoved.
      */
     @Query(
-        "UPDATE reminder SET snoozedUntil = NULL, snoozedToPlace = NULL, snoozedToRules = 0, firedRules = '', lastDealtAt = :at, " +
+        "UPDATE reminder SET snoozedUntil = NULL, snoozedToPlace = NULL, snoozedToRules = 0, firedRules = '', lastDealtAt = :at, plannedAt = NULL, " +
             "status = :status, updatedAt = :at, doneAt = :doneAt, dealtThrough = :through, expiresAt = :expiresAt WHERE id = :id",
     )
     suspend fun dealtWith(id: String, at: Long, status: String, doneAt: Long?, through: Long?, expiresAt: Long?)
+
+    /** «¿Cuándo lo haces?»: the moment promised, or null to take it back. */
+    @Query("UPDATE reminder SET plannedAt = :at WHERE id = :id")
+    suspend fun setPlannedAt(id: String, at: Long?)
 
     /** The deadline of the round under way: a timer started by its first moment, or nothing. */
     @Query("UPDATE reminder SET expiresAt = :at WHERE id = :id")

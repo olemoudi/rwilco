@@ -140,7 +140,7 @@ fun RwilcoApp(
             }
             // An overdue routine's own launcher shortcut: the list, with that one in view.
             MainActivity.routineIdIn(requestedDestination) != null -> {
-                open(Routes.Routines(MainActivity.routineIdIn(requestedDestination)))
+                open(Routes.Routines(MainActivity.routineIdIn(requestedDestination), plan = MainActivity.routinePlanIn(requestedDestination)))
                 onDestinationConsumed()
             }
             requestedDestination == MainActivity.DESTINATION_BACKUP -> {
@@ -269,6 +269,7 @@ fun RwilcoApp(
                         viewModel = viewModel(factory = RoutinesViewModel.Factory(app)),
                         clock = app.clock,
                         focus = entry.toRoute<Routes.Routines>().focus,
+                        planFocus = entry.toRoute<Routes.Routines>().plan,
                         onBack = { navController.popBackStack() },
                         onOpen = { id -> navController.navigateOnce(Routes.Editor(id)) },
                         onNew = { kind, closeness ->

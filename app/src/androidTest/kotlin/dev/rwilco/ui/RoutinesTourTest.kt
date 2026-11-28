@@ -464,6 +464,27 @@ class RoutinesTourTest {
         }
     }
 
+    /**
+     * «¿Cuándo lo haces?» (0.222.0): the plants, watered yesterday and not yet owed, are promised
+     * to tomorrow morning from the row's own menu; the promise is kept on the row.
+     */
+    @Test
+    fun aRoutineNotYetOwedCanBePromisedToAMoment() {
+        rule.waitUntil(timeoutMillis = 10_000) { rule.activity.resources.configuration.locales[0].language == "es" }
+        rule.waitUntilShown(s(R.string.home_routines_overdue_title))
+        rule.onNodeWithContentDescription(s(R.string.home_routines_open), substring = true).performClick()
+        rule.waitUntilShown(s(R.string.routines_question, plants))
+        rule.onNodeWithContentDescription(s(R.string.card_more, plants)).performScrollTo().performClick()
+        rule.waitUntilShown(s(R.string.routines_plan))
+        rule.onNodeWithText(s(R.string.routines_plan), useUnmergedTree = true).performClick()
+        rule.waitUntilShown(s(R.string.plan_tomorrow_morning))
+        shot("routines-plan-sheet")
+        rule.onNodeWithText(s(R.string.plan_tomorrow_morning), useUnmergedTree = true).performClick()
+        rule.waitUntil(timeoutMillis = 10_000) {
+            runBlocking { app.repository.allNow() }.firstOrNull { it.text == plants }?.plannedAt != null
+        }
+    }
+
     /** The keyboard down, the way WhenChipTest puts it down: it resizes the window and covers "Guardar". */
     private fun hideKeyboard() {
         val activity = rule.activity

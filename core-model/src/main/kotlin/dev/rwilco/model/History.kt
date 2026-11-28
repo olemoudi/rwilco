@@ -60,6 +60,12 @@ enum class FiringKind {
      * routine; the line is what tells a source that is often wrong from one that is not.
      */
     DECLINED,
+
+    /**
+     * «¿Cuándo lo haces?» was answered with a moment before the deadline (D2, 0.222.0) —
+     * [FiringEvent.detail] is that moment, in epoch milliseconds. Nothing is owed or done by it.
+     */
+    PLANNED,
 }
 
 data class FiringEvent(val kind: FiringKind, val at: Instant, val ruleIndex: Int? = null, val detail: String? = null)

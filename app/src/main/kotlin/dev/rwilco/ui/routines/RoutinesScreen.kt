@@ -146,6 +146,8 @@ fun RoutinesScreen(
     clock: Clock,
     /** The routine to bring into view: a row tapped on Home names one (see `RoutinesLine.kt`). */
     focus: String? = null,
+    /** With [focus]: open «¿Cuándo lo haces?» on it — the question card's «¿Cuándo?» (0.222.0). */
+    planFocus: Boolean = false,
     onBack: () -> Unit,
     onOpen: (String) -> Unit,
     /** A routine when both are null; otherwise a contact of this kind and closeness. */
@@ -219,6 +221,12 @@ fun RoutinesScreen(
                     undoLabel = undoLabel,
                     onUndo = { viewModel.undoSnooze(event) },
                 )
+                is RoutinesEvent.Planned -> {
+                    val here = event.at.atZone(zone)
+                    val todayHere = clock.instant().atZone(zone).toLocalDate()
+                    val moment = dayWord(words, here.toLocalDate(), todayHere) + " " + TimeText.time(here.toLocalTime(), words.is24h, words.locale)
+                    snackbar.show(words.get(if (event.plan) R.string.routines_planned else R.string.home_snoozed_until, moment))
+                }
             }
         }
     }
@@ -234,6 +242,7 @@ fun RoutinesScreen(
         // And open, whatever the mode: Home's line named this one, so it is the one somebody
         // came here to read.
         viewModel.expandRow(focus)
+        if (planFocus) viewModel.askPlan(focus)
         landed = true
     }
 
@@ -423,6 +432,9 @@ fun RoutinesScreen(
             // Not of one that rests: its count is frozen, and a day named into a frozen count
             // is a sentence nobody can read back.
             onDoneEarlier = { actingOn = null; viewModel.askWhenDone(held.id) }.takeIf { !held.paused },
+            // A plan is a promise about a deadline still ahead: not on one already owed (that is
+            // "posponer"), one that rests, or a contact, whose turn the draw decides.
+            onPlan = { actingOn = null; viewModel.askPlan(held.id) }.takeIf { held.done && !held.paused && held.contactKind == null },
             onTimeHint = held.onTimeAt?.let { due ->
                 val here = due.atZone(zone)
                 val todayHere = clock.instant().atZone(zone).toLocalDate()
@@ -431,6 +443,31 @@ fun RoutinesScreen(
             onDoneOnTime = { actingOn = null; viewModel.doneOnTime(held.id) },
             contact = held.contactKind != null,
         )
+    }
+
+    // «¿Cuándo lo haces?» (D2): the slots ahead of the deadline, and the calendar for any other.
+    val planning by viewModel.planning.collectAsStateWithLifecycle()
+    var planningOther by rememberSaveable { mutableStateOf(false) }
+    planning?.let { asked ->
+        if (planningOther) {
+            MomentSheet(
+                now = clock.instant().atZone(zone),
+                defaultTime = defaultTime,
+                onConfirm = { at -> planningOther = false; viewModel.plan(at) },
+                onDismiss = { planningOther = false; viewModel.cancelPlan() },
+                title = stringResource(R.string.routines_plan_title),
+            )
+        } else {
+            PlanSheet(
+                text = asked.reminder.text,
+                choices = asked.choices,
+                zone = zone,
+                now = clock.instant(),
+                onPick = viewModel::plan,
+                onOther = { planningOther = true },
+                onDismiss = viewModel::cancelPlan,
+            )
+        }
     }
 
     // "Lo hice otro día": the calendar, opening on yesterday, with the routine's own three

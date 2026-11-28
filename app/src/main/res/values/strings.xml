@@ -63,6 +63,22 @@
     <string name="menu_text_copied">Copied</string>
     <string name="menu_nothing_opens_it">Nothing on this phone opens that</string>
     <string name="routines_done_earlier">I did it another day…</string>
+    <string name="routines_plan">When will you do it?</string>
+    <string name="routines_plan_hint">Name a moment: no questions until then, and one at it</string>
+    <string name="routines_plan_title">When will you do it?</string>
+    <string name="routines_plan_sheet_hint">«%1$s» will not ask before the moment you choose, and will ask once at it. Past the deadline, it is a snooze.</string>
+    <string name="routines_plan_other">Another moment…</string>
+    <string name="routines_planned">Promised for %1$s</string>
+    <string name="plan_this_afternoon">This afternoon</string>
+    <string name="plan_tonight">Tonight</string>
+    <string name="plan_tomorrow_morning">Tomorrow morning</string>
+    <string name="plan_tomorrow_afternoon">Tomorrow afternoon</string>
+    <string name="plan_saturday_morning">Saturday morning</string>
+    <string name="plan_sunday_morning">Sunday morning</string>
+    <string name="notif_ask_when">When?</string>
+    <string name="notif_plan_question">You said now: have you done «%1$s»?</string>
+    <string name="notif_routine_reason_plan">%1$s · you said %2$s</string>
+    <string name="history_planned">you said you would do it %1$s</string>
     <string name="routines_done_earlier_hint">The count runs from the day you say, not from today</string>
     <string name="routines_done_earlier_title">When did you do it?</string>
     <string name="routines_talked_earlier">We talked another day…</string>
@@ -1975,6 +1991,10 @@
         <item>The Sound settings can now be listened to properly: the phone\'s alarm volume is a slider right there, so a sound can be chosen at the level it will actually arrive at; «Oírlo en continuo» plays it the way a full-screen reminder does, round and round (and stops itself after half a minute); and every one of those buttons turns into «Parar» while it is playing.</item>
     </string-array>
 
+    <string-array name="whats_new_0_222_0">
+        <item>«When will you do it?»: a routine\'s question has a third button, and its ⋯ menu a new item. Pick a moment (this afternoon, tomorrow morning, Saturday… or another) and the routine does not ask before it. At that moment it asks once, with «You said now». If the deadline comes anyway, the alarm says what you promised.</item>
+        <item>A moment past the deadline is not a plan but a snooze, and is filed as one. Marking it done clears the plan.</item>
+    </string-array>
     <string-array name="whats_new_0_221_0">
         <item>A routine can have some leeway: «every 2–3 weeks». Turn on «With some leeway» under «How often» and choose the ideal. From the ideal on it starts asking, instead of waiting for the last quarter of the span. The alarm still only rings at the limit.</item>
         <item>The routines list says where each one stands against the ideal: «ideally in 3 d · due in 10 d», or «ideally now» once it has passed.</item>

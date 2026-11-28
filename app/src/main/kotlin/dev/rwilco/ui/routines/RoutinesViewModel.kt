@@ -7,6 +7,11 @@ import androidx.lifecycle.viewModelScope
 import dev.rwilco.RwilcoApplication
 import dev.rwilco.alarm.ReminderFiring
 import dev.rwilco.alarm.Door
+import dev.rwilco.model.isRoutine
+import dev.rwilco.model.routineDeadline
+import dev.rwilco.model.planChoices
+import dev.rwilco.model.PlanChoice
+import dev.rwilco.model.dayParts
 import dev.rwilco.model.FiringEvent
 import dev.rwilco.model.FiringKind
 import dev.rwilco.data.ReminderRepository
@@ -67,6 +72,9 @@ sealed interface RoutinesEvent {
      * history line it wrote, which the undo takes back with the row.
      */
     data class Snoozed(val reminder: Reminder, val until: Instant?, val cancelled: Boolean = false, val line: Long? = null) : RoutinesEvent
+
+    /** «¿Cuándo lo haces?» answered with [at]: kept as a plan, or — past the deadline — put off. */
+    data class Planned(val at: Instant, val plan: Boolean) : RoutinesEvent
 }
 
 /**
@@ -195,6 +203,36 @@ class RoutinesViewModel(
 
     fun cancelDating() {
         _dating.value = null
+    }
+
+    /** «¿Cuándo lo haces?» being answered for [reminder]: the slots ahead of its deadline (D2). */
+    data class Planning(val reminder: Reminder, val choices: List<PlanChoice>)
+
+    private val _planning = MutableStateFlow<Planning?>(null)
+    val planning: StateFlow<Planning?> = _planning
+
+    fun askPlan(id: String) {
+        viewModelScope.launch {
+            val reminder = repository.get(id)?.takeIf { it.isRoutine } ?: return@launch
+            val settings = store.settings.first()
+            val now = clock.instant()
+            val deadline = reminder.routineDeadline(clock.zone, settings.dayStart)?.takeIf { it > now }
+            _planning.value = Planning(reminder, planChoices(now, clock.zone, settings.dayParts, deadline))
+        }
+    }
+
+    fun cancelPlan() {
+        _planning.value = null
+    }
+
+    /** The moment chosen: a plan when it is before the deadline, a put-off when it is after ([ReminderFiring.plan]). */
+    fun plan(at: Instant) {
+        val asked = _planning.value ?: return
+        _planning.value = null
+        viewModelScope.launch {
+            val planned = firing.plan(asked.reminder.id, at)
+            events.send(RoutinesEvent.Planned(at, planned))
+        }
     }
 
     /**

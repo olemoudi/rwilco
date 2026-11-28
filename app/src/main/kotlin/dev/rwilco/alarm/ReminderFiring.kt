@@ -96,6 +96,8 @@ import dev.rwilco.model.PLACE_ECHO
 import dev.rwilco.model.allPlacesWindow
 import dev.rwilco.model.doorDetail
 import dev.rwilco.model.vouchedBy
+import dev.rwilco.model.isPlan
+import dev.rwilco.model.planOwed
 import dev.rwilco.model.pullFrom
 import dev.rwilco.model.pulledEvidence
 import dev.rwilco.model.evidenceWordOf
@@ -880,7 +882,25 @@ class ReminderFiring(
             Log.i(TAG, "$id: question dropped: $why")
             Diag.note(TAG_DIAG, "r=${short(id)} question dropped: $why (rule $ruleIndex, $door)")
         }
+        val plan = if (ruleIndex == null) reminder.planOwed(now) else null
         when {
+            // The promised moment (D2): one question, worded as the promise, and the plan spent.
+            plan != null && now.plusSeconds(EARLY_GRACE_SECONDS) >= plan -> when (pullLocked(reminder, now, settings)) {
+                Pulled.COUNTED -> dropped("done already, by its evidence")
+                else -> {
+                    Diag.note(TAG_DIAG, "r=${short(id)} ASKED at the plan")
+                    repository.setAskedAt(id, now)
+                    repository.record(id, FiringKind.ASKED, now, detail = PLAN_DETAIL)
+                    AlertNotifications.ask(
+                        context = context,
+                        reminder = reminder,
+                        elapsed = Duration.between(reminder.routineAnchor(), now),
+                        dueIn = reminder.routineDeadline(clock.zone, settings.dayStart)?.let { Duration.between(now, it) },
+                        awake = settings.dayShape.awakeAt(now, clock.zone),
+                        planned = true,
+                    )
+                }
+            }
             !reminder.isRoutine || rule == null || !rule.asks -> dropped("nothing asks here")
             !reminder.promptsAllowed(now) -> dropped("not now: ringing, or put off")
             // The quiet, the echo of the last question (whichever door put it), the start, the
@@ -1110,6 +1130,9 @@ class ReminderFiring(
         }
     }
 
+    /** The detail on the ASKED line of a plan's question, which tells it from a rule's. */
+    private val PLAN_DETAIL = "plan"
+
     /** What reading the after-the-fact evidence came to: nothing, a card asking, or the routine counted. */
     private enum class Pulled { NOTHING, ASKED, COUNTED }
 
@@ -1282,6 +1305,28 @@ class ReminderFiring(
      * calendar rather than one of the offers' own lengths. A moment already behind us is
      * refused rather than written: a snooze into the past rings the instant it is armed.
      */
+    /**
+     * «¿Cuándo lo haces?» (D2, 0.222.0): a moment before the deadline is kept as the plan — the
+     * questions keep quiet until it and one is put at it ([planOwed]) — and a moment past it is a
+     * put-off, which is what "after the deadline" means. Returns whether it was a plan.
+     */
+    suspend fun plan(id: String, at: Instant): Boolean = lock.withLock {
+        val reminder = repository.get(id) ?: return@withLock false
+        val now = clock.instant()
+        if (at <= now || reminder.status != Status.ACTIVE) return@withLock false
+        if (!reminder.isPlan(at, now, clock.zone, settings().dayStart)) {
+            Diag.note(TAG_DIAG, "r=${short(id)} plan past the deadline: put off instead")
+            putOff(id, at, said = "a plan past the deadline")
+            return@withLock false
+        }
+        Diag.note(TAG_DIAG, "r=${short(id)} PLANNED for $at")
+        AlertNotifications.cancelAsk(context, id)
+        repository.setPlannedAt(id, at)
+        repository.record(id, FiringKind.PLANNED, now, detail = at.toEpochMilli().toString())
+        scheduler.rearmAll()
+        true
+    }
+
     suspend fun snoozeUntil(id: String, until: Instant): Long? = lock.withLock {
         if (until <= clock.instant()) {
             Diag.note(TAG_DIAG, "r=${short(id)} snooze to $until dropped: already behind us")

@@ -108,7 +108,10 @@ class RoutinePromptDeviceTest {
         assertNotNull("the question was not posted", card)
         // The card asks in the second person; the routines list says it in the first.
         assertEquals(context.getString(R.string.notif_routine_question, "Mover el coche"), card!!.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
-        assertEquals(listOf(context.getString(R.string.notif_ask_yes), context.getString(R.string.notif_ask_later)), card.actions.map { it.title.toString() })
+        assertEquals(
+            listOf(context.getString(R.string.notif_ask_yes), context.getString(R.string.notif_ask_later), context.getString(R.string.notif_ask_when)),
+            card.actions.map { it.title.toString() },
+        )
         assertNotNull("the question is written down", app.repository.get(id)!!.askedAt)
         // "Sí, ahora" is the same door "hecho" goes through: the count starts again, the card goes.
         app.firing.dismiss(id)
@@ -229,6 +232,9 @@ class RoutinePromptDeviceTest {
         app.repository.save(car.copy(recurrence = Recurrence.Since(21, RecurrenceUnit.DAYS, evidence = listOf(call))))
         // The shell may write the call log; the app only reads it. Two minutes, ended ten minutes ago.
         val start = app.clock.instant().minus(Duration.ofMinutes(12)).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+        // The emulator's log outlives a run: what an earlier one wrote goes first (a test device's log).
+        ui.executeShellCommand("content delete --uri content://call_log/calls").close()
+        Thread.sleep(300)
         ui.executeShellCommand(
             "content insert --uri content://call_log/calls --bind number:s:600112233 --bind duration:i:120 --bind type:i:2 --bind date:l:${start.toEpochMilli()} --bind new:i:0",
         ).close()
@@ -241,6 +247,37 @@ class RoutinePromptDeviceTest {
         // Read again on the hourly round: the same call is the round already counted.
         app.firing.lookForEvidence()
         assertEquals(1, app.repository.historyAsWritten(id).count { it.kind == FiringKind.RESET })
+    }
+
+    /**
+     * «¿Cuándo lo haces?» (D2, 0.222.0): a moment before the deadline is kept and quiets the
+     * rules' questions; at it, one question worded as the promise is put and the plan is spent; a
+     * moment past the deadline is a put-off instead.
+     */
+    @Test
+    fun aPlanQuietsTheQuestionsAndIsAskedOnceAtIt() = runBlocking {
+        val soon = app.clock.instant().plus(Duration.ofHours(2))
+        assertTrue(app.firing.plan(id, soon))
+        val planned = app.repository.get(id)!!
+        assertEquals(soon.truncatedTo(java.time.temporal.ChronoUnit.MILLIS), planned.plannedAt)
+        assertEquals(FiringKind.PLANNED, app.repository.historyAsWritten(id).last().kind)
+        // The rule's question before it: dropped.
+        app.firing.ask(id, ruleIndex = 1, viaPlace = false)
+        assertNull(posted(context.getString(R.string.notif_routine_question, "Mover el coche")))
+        // At it (brought forward here): the promise is the question, with «¿Cuándo?» beside it.
+        app.repository.setPlannedAt(id, app.clock.instant().minusSeconds(5))
+        app.firing.ask(id, ruleIndex = null, viaPlace = false)
+        val card = posted(context.getString(R.string.notif_plan_question, "Mover el coche"))
+        assertNotNull("the plan's question was not posted", card)
+        assertEquals(context.getString(R.string.notif_ask_when), card!!.actions.last().title.toString())
+        assertNotNull(app.repository.get(id)!!.askedAt)
+        // Past the deadline it is not a plan: put off instead.
+        val late = app.clock.instant().plus(Duration.ofDays(30))
+        assertEquals(false, app.firing.plan(id, late))
+        assertEquals(late.truncatedTo(java.time.temporal.ChronoUnit.MILLIS), app.repository.get(id)!!.snoozedUntil)
+        // And a "hecho" takes the plan with it.
+        app.firing.dismiss(id)
+        assertNull(app.repository.get(id)!!.plannedAt)
     }
 
     /**

@@ -2998,6 +2998,22 @@ loud what DST and a change of zone do to a landing.
   semanas desde la última vez» (`rangeRes`), the editor's «Cada cuánto» card carries a «Con
   margen» switch and stepper under the span (`FlexibleSpanRow`), and the routines row says
   «lo ideal en 3 d · vence en 10 d» or «ya toca» (`RoutineRow.ideal`).
+- **«¿Cuándo lo haces?»** (0.222.0, D2; `Plans.kt`, `Reminder.plannedAt` — Room v18, a column
+  carried by the vault as an additive one). An implementation intention: a moment before the
+  deadline (`isPlan`) is kept; `promptsAllowed` keeps the rules quiet until it; `planOwed` is what
+  the asking alarm is set for instead (`nextPrompt`, a `Wake` with no rule), and `ask(ruleIndex =
+  null)` puts one question worded as the promise (`notif_plan_question`, `ASKED` with
+  `PLAN_DETAIL`), which stamps `askedAt` past the plan (`planAsked`) and lets the rules ask again.
+  The plan is **spent, not cleared**, by that question, so a deadline that still rings says what
+  was promised (`routineRingReason`, `notif_routine_reason_plan`); every "hecho" clears it
+  (`dealtWith`'s SQL, `doneEarlier`). A moment past the deadline is a put-off and goes through
+  `putOff` (`ReminderFiring.plan` returns false). The doors: a third button on the question card,
+  «¿Cuándo?», landing on the routines with the sheet open (`routinePlanDestination`,
+  `Routes.Routines.plan`), and the row's ⋯ menu while it is not owed (`onPlan`). `PlanSheet` offers
+  `planChoices` — this afternoon, tonight, tomorrow morning/afternoon, Saturday and Sunday mornings
+  when they are not tomorrow, in the person's own hours, none past the deadline — and «otro
+  momento» (`MomentSheet`). The history says «dijiste que lo harías…» (`FiringKind.PLANNED`, the
+  moment in the detail). `PlansTest` pins the model, `RoutinePromptDeviceTest` the doors.
 - `ReminderScheduler` keeps one `setAlarmClock` armed per reminder — the only kind of alarm Doze
   never defers and the rate limiter never holds back — and writes the armed moment back to the
   row. **One pass at a time** (a mutex): passes come from six doors, and two side by side could

@@ -96,6 +96,10 @@ private fun eventWords(event: FiringEvent, today: LocalDate, zone: ZoneId): Stri
         FiringKind.ASKED -> stringResource(R.string.history_asked)
         FiringKind.UNRESET -> stringResource(R.string.history_unreset)
         FiringKind.DECLINED -> stringResource(R.string.history_declined)
+        FiringKind.PLANNED -> event.detail?.toLongOrNull()?.let { millis ->
+            val at = java.time.Instant.ofEpochMilli(millis).atZone(zone)
+            stringResource(R.string.history_planned, dayWord(words, at.toLocalDate(), today) + " " + TimeText.time(at.toLocalTime(), words.is24h, words.locale))
+        } ?: stringResource(R.string.history_planned, "")
         FiringKind.RESET -> {
             // The doorway that counted it as done, in the person's own word for the place — or,
             // since 0.217.0, the evidence that did, in the words it was written with.
