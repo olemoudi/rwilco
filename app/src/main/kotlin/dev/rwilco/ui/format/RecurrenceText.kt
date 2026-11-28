@@ -33,8 +33,13 @@ fun recurrenceLabel(words: Words, recurrence: Recurrence, today: LocalDate): Str
         // A routine: the same span, said as what it counts from. "Al día siguiente desde la
         // última vez" is not a sentence, so a day is "cada día" here.
         is Recurrence.Since -> {
-            val span = if (recurrence.unit == RecurrenceUnit.DAYS && recurrence.amount == 1) words.get(R.string.recur_day)
-            else recurrenceSpanLabel(words, recurrence.amount, recurrence.unit)
+            val ideal = recurrence.ideal
+            val span = when {
+                // "Cada 2–3 semanas" (D4): the ideal and the limit, one range.
+                ideal != null -> recurrenceRangeLabel(words, ideal, recurrence.amount, recurrence.unit)
+                recurrence.unit == RecurrenceUnit.DAYS && recurrence.amount == 1 -> words.get(R.string.recur_day)
+                else -> recurrenceSpanLabel(words, recurrence.amount, recurrence.unit)
+            }
             words.get(R.string.recur_since, span) + hourSuffix(words, recurrence.unit, recurrence.hour)
         }
         // Nothing writes one any more; it is still what somebody's saved preset says.
@@ -44,6 +49,19 @@ fun recurrenceLabel(words: Words, recurrence: Recurrence, today: LocalDate): Str
             words.get(R.string.recur_monthly_weekday, ordinal, recurrence.day.getDisplayName(TextStyle.FULL, locale))
         }
     }
+}
+
+/** A flexible span, "cada 2–3 semanas": the ideal and the limit in one unit. */
+private fun recurrenceRangeLabel(words: Words, ideal: Int, limit: Int, unit: RecurrenceUnit): String =
+    words.get(rangeRes(unit), ideal, limit)
+
+/** The words for a range in [unit]: "Cada %1$d–%2$d semanas". */
+fun rangeRes(unit: RecurrenceUnit): Int = when (unit) {
+    RecurrenceUnit.HOURS -> R.string.recur_range_hours
+    RecurrenceUnit.DAYS -> R.string.recur_range_days
+    RecurrenceUnit.WEEKS -> R.string.recur_range_weeks
+    RecurrenceUnit.MONTHS -> R.string.recur_range_months
+    RecurrenceUnit.YEARS -> R.string.recur_range_years
 }
 
 /** The span itself, without the hour it lands on. */

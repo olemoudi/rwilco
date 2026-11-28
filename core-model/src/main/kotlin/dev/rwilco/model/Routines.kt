@@ -104,6 +104,16 @@ fun Reminder.routineWaitingToStart(now: Instant): Boolean = lastDealtAt == null 
 fun Reminder.routineDeadline(zone: ZoneId, dayStart: LocalTime = DEFAULT_DAY_START): Instant? =
     if (isRoutine) nextRecurrence(recurrence, routineAnchor(), zone, dayStart) else null
 
+/**
+ * "Lo ideal" of a flexible span (D4, 0.221.0): the ideal span landed from the same anchor the
+ * deadline is, or null for a fixed span and for anything that is not a routine.
+ */
+fun Reminder.routineIdeal(zone: ZoneId, dayStart: LocalTime = DEFAULT_DAY_START): Instant? {
+    val since = recurrence as? Recurrence.Since ?: return null
+    val ideal = since.ideal ?: return null
+    return nextRecurrence(since.copy(amount = ideal, idealAmount = null), routineAnchor(), zone, dayStart)
+}
+
 /** How long the span is, as it lands from [routineAnchor] — a whole number of its unit, landed on its hour. */
 fun Reminder.routineSpan(zone: ZoneId, dayStart: LocalTime = DEFAULT_DAY_START): Duration? =
     routineDeadline(zone, dayStart)?.let { Duration.between(routineAnchor(), it) }

@@ -141,7 +141,18 @@ sealed interface Recurrence {
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         @Serializable(with = TolerantEvidence::class)
         val evidence: List<Evidence> = emptyList(),
-    ) : Recurrence
+        /**
+         * "Cada 2–3 semanas" (D4, 0.221.0): the span is the limit, and this — in the same unit,
+         * below [amount] — is the ideal. The questions open once the ideal has passed, instead of
+         * in the last quarter ([promptOpensAt]); the deadline still rings at the limit. Null is
+         * the fixed span every routine had. Never written when it is not asked for.
+         */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val idealAmount: Int? = null,
+    ) : Recurrence {
+        /** The ideal, when it means anything: at least one, and short of the limit. */
+        val ideal: Int? get() = idealAmount?.takeIf { it in 1 until amount }
+    }
 
     /**
      * The [ordinal]th [day] of each month; [LAST_ORDINAL] for the last one.
@@ -293,6 +304,14 @@ val Recurrence.landsOnAnHour: Boolean
     }
 
 /**
+ * The ideal carried across a change of span: kept while it still sits below the new limit in the
+ * same unit — "cada 2–3 semanas" made "cada 2–4 semanas" keeps its two — and dropped otherwise,
+ * because two weeks under a limit of ten days is not an ideal, it is a mistake.
+ */
+private fun Recurrence.Since.idealKeptFor(amount: Int, unit: RecurrenceUnit): Int? =
+    ideal?.takeIf { unit == this.unit && it < amount }
+
+/**
  * [other]'s span, kept counting from wherever this one was counting from — and a routine stays
  * a routine: "cada semana" picked on one means a week since the last time, not a reminder that
  * comes back a week after it rings. A routine's start ([Recurrence.Since.startsAt]) is the
@@ -301,8 +320,8 @@ val Recurrence.landsOnAnHour: Boolean
  */
 fun Recurrence.withSpanOf(other: Recurrence): Recurrence = when {
     this is Recurrence.After && other is Recurrence.After -> other.copy(from = from, hour = hour, landing = landing)
-    this is Recurrence.Since && other is Recurrence.After -> Recurrence.Since(other.amount, other.unit, hour, startsAt, allPlacesWithinMinutes, evidence)
-    this is Recurrence.Since && other is Recurrence.Since -> other.copy(hour = hour, startsAt = startsAt, allPlacesWithinMinutes = allPlacesWithinMinutes, evidence = evidence)
+    this is Recurrence.Since && other is Recurrence.After -> Recurrence.Since(other.amount, other.unit, hour, startsAt, allPlacesWithinMinutes, evidence, idealKeptFor(other.amount, other.unit))
+    this is Recurrence.Since && other is Recurrence.Since -> other.copy(hour = hour, startsAt = startsAt, allPlacesWithinMinutes = allPlacesWithinMinutes, evidence = evidence, idealAmount = idealKeptFor(other.amount, other.unit))
     else -> other
 }
 

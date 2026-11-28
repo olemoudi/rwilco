@@ -388,6 +388,7 @@ class EditorViewModel(
 
     /** Each place that counts as done on its own (null), or all of them within so many minutes. */
     fun setAllPlacesWithin(minutes: Int?) = _state.update { it.setAllPlacesWithin(minutes) }
+    fun setIdealAmount(amount: Int?) = _state.update { it.setIdealAmount(amount) }
 
     fun openCalendar() = _state.update { it.openCalendar() }
 

@@ -275,6 +275,8 @@
     <string name="notif_done_body_plain">Marcado como hecho.</string>
     <string name="history_routine_gap">cada %1$s de media</string>
     <string name="routines_due">vence %1$s</string>
+    <string name="routines_ideal">lo ideal %1$s</string>
+    <string name="routines_ideal_now">ya toca</string>
     <string name="routines_overdue">vencida %1$s</string>
     <string name="routines_new">Nueva rutina</string>
     <string name="routines_new_routine">Rutina</string>
@@ -501,6 +503,15 @@
     <string name="recur_every">Cada</string>
     <string name="recur_year">Cada año</string>
     <string name="recur_years">Cada %1$d años</string>
+    <string name="recur_range_hours">Cada %1$d–%2$d h</string>
+    <string name="recur_range_days">Cada %1$d–%2$d días</string>
+    <string name="recur_range_weeks">Cada %1$d–%2$d semanas</string>
+    <string name="recur_range_months">Cada %1$d–%2$d meses</string>
+    <string name="recur_range_years">Cada %1$d–%2$d años</string>
+    <string name="flexible_span_label">Con margen</string>
+    <string name="flexible_span_off_hint">Pregunta si lo has hecho cuando queda un cuarto del plazo.</string>
+    <string name="flexible_span_on_hint">Pregunta a partir de lo ideal; solo suena al llegar al límite, que es el plazo de arriba.</string>
+    <string name="flexible_span_ideal">Lo ideal, a los</string>
     <string name="recur_unit_years">años</string>
     <string name="recur_counts_from">Cuenta desde</string>
     <string name="recur_hour">A qué hora</string>
@@ -1949,6 +1960,10 @@
         <item>Los ajustes de sonido ya se pueden escuchar en condiciones: el volumen de alarma del móvil es un deslizador ahí mismo, para elegir un sonido al volumen al que va a llegar de verdad; «Oírlo en continuo» lo reproduce como lo hace un aviso a pantalla completa, una y otra vez (y se para solo a los treinta segundos); y cada uno de esos botones pasa a ser «Parar» mientras suena.</item>
     </string-array>
 
+    <string-array name="whats_new_0_221_0">
+        <item>Una rutina puede tener margen: «cada 2–3 semanas». Activa «Con margen» bajo «Cada cuánto» y elige lo ideal. A partir de lo ideal empieza a preguntarte, en vez de esperar al último cuarto del plazo. La alarma sigue sonando solo al llegar al límite.</item>
+        <item>La lista de rutinas dice dónde está cada una respecto a lo ideal: «lo ideal en 3 d · vence en 10 d», o «ya toca» cuando ya ha pasado.</item>
+    </string-array>
     <string-array name="whats_new_0_220_0">
         <item>Caminar, correr o ir en bici puede marcar una rutina: «Caminar 20 min o más» la cuenta como hecha al terminar el paseo, con la hora en que terminó. Una parada corta, como un semáforo, no corta el paseo. Por defecto pregunta antes de contarla, porque el móvil a veces se equivoca. Necesita el permiso «Actividad física».</item>
         <item>Para cuidar la batería, lo que cuesta vigilar solo se vigila mientras alguna rutina lo pide. La actividad física se registra solo para las actividades que usas, y la revisión de apps y llamadas de cada hora deja de programarse cuando ninguna rutina la necesita.</item>

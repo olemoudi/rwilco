@@ -52,6 +52,9 @@ const val PROMPT_OPEN_FRACTION = 4L
  * routine. See the file's note.
  */
 fun Reminder.promptOpensAt(zone: ZoneId, dayStart: LocalTime = DEFAULT_DAY_START): Instant? {
+    // "Cada 2–3 semanas" (D4, 0.221.0): the person said when it starts being owed. Asked of the
+    // ideal span landed from the same anchor, so it lands on the same hour the deadline does.
+    routineIdeal(zone, dayStart)?.let { return it }
     val deadline = routineDeadline(zone, dayStart) ?: return null
     val span = Duration.between(routineAnchor(), deadline).coerceAtLeast(Duration.ZERO)
     return deadline.minus(span.dividedBy(PROMPT_OPEN_FRACTION))

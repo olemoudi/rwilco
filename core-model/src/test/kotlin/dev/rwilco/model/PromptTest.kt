@@ -127,6 +127,36 @@ class PromptTest {
     }
 
     @Test
+    fun `a flexible span asks from its ideal and rings at its limit`() {
+        // "Cada 2–3 semanas", done on Thursday afternoon (27 August): ideal on 10 September at
+        // nine, limit on the 17th. The questions open at the ideal, a week earlier than the
+        // quarter would have; the deadline does not move.
+        val flexible = car(TriggerRule(nine), span = Recurrence.Since(3, RecurrenceUnit.WEEKS, idealAmount = 2), lastDealtAt = now)
+        assertEquals(local(2026, 9, 17, 9, 0), flexible.routineDeadline(zone, dayStart))
+        assertEquals(local(2026, 9, 10, 9, 0), flexible.routineIdeal(zone, dayStart))
+        assertEquals(local(2026, 9, 10, 9, 0), flexible.promptOpensAt(zone, dayStart))
+        // Questions come strictly after the moment they open (as with the quarter): the nine
+        // o'clock of the ideal's own day is that moment, so the first is the next morning.
+        assertEquals(Wake(local(2026, 9, 11, 9, 0), 0), flexible.prompt())
+        // An ideal that is not below the limit is no ideal: the quarter as before.
+        val odd = car(TriggerRule(nine), span = Recurrence.Since(3, RecurrenceUnit.WEEKS, idealAmount = 3), lastDealtAt = now)
+        assertNull(odd.routineIdeal(zone, dayStart))
+        assertEquals(local(2026, 9, 12, 9, 0), odd.prompt()?.at)
+        assertNull(flexible.copy(recurrence = Recurrence.After(3, RecurrenceUnit.WEEKS)).routineIdeal(zone, dayStart))
+    }
+
+    @Test
+    fun `the ideal is kept across a change of span only while it is still below the limit`() {
+        val flexible = Recurrence.Since(3, RecurrenceUnit.WEEKS, idealAmount = 2)
+        assertEquals(2, (flexible.withSpanOf(Recurrence.Since(4, RecurrenceUnit.WEEKS)) as Recurrence.Since).idealAmount)
+        assertNull((flexible.withSpanOf(Recurrence.Since(2, RecurrenceUnit.WEEKS)) as Recurrence.Since).idealAmount)
+        assertNull((flexible.withSpanOf(Recurrence.After(30, RecurrenceUnit.DAYS)) as Recurrence.Since).idealAmount)
+        val written = ReminderCodec.encodeRecurrence(flexible)
+        assertEquals(flexible, ReminderCodec.decodeRecurrence(written))
+        assertFalse("idealAmount" in ReminderCodec.encodeRecurrence(Recurrence.Since(3, RecurrenceUnit.WEEKS)))
+    }
+
+    @Test
     fun `a routine just written asks in the last quarter from its start, and one told to start later too`() {
         // Never done, the count runs from the start: written today, "cambiar el filtro cada 3
         // meses" asks from early November. (Until 0.198.0 it asked from its first morning.)

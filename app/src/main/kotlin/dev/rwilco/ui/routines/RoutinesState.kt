@@ -1,5 +1,6 @@
 package dev.rwilco.ui.routines
 
+import dev.rwilco.model.routineIdeal
 import dev.rwilco.model.ContactKind
 import dev.rwilco.model.ContactSchedule
 import dev.rwilco.model.DEFAULT_DAY_START
@@ -51,6 +52,8 @@ data class RoutineRowUi(
     val pausedAt: Instant?,
     /** When the span is up, counted from [anchor]. */
     val deadline: Instant,
+    /** "Lo ideal" of a flexible span (D4, 0.221.0), or null for a fixed one. */
+    val ideal: Instant? = null,
     /** The span itself, as it lands: what the progress track is a fraction of. */
     val span: Duration,
     /** The "Sí": the span has not run out. False is the "No" — the deadline has passed. */
@@ -133,6 +136,7 @@ fun buildRoutinesState(
             startsLater = reminder.routineWaitingToStart(now),
             pausedAt = reminder.pausedAt,
             deadline = deadline,
+            ideal = if (reminder.isContact) null else reminder.routineIdeal(zone, dayStart),
             span = Duration.between(anchor, deadline),
             done = if (reminder.isContact) !reminder.contactOwed(now) else reminder.routineDone(now, zone, dayStart),
             paused = reminder.status == Status.PAUSED,

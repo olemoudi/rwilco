@@ -733,6 +733,12 @@ fun EditorUiState.setRoutineStart(startsAt: Instant?): EditorUiState {
  * Whether a routine's places that count as done count each on its own (null) or only all
  * together, inside this many minutes (0.216.0, `AllPlaces.kt`). Only a routine has the question.
  */
+/** "Lo ideal" under a routine's span (D4): null is the fixed span; anything not below the limit is too. */
+fun EditorUiState.setIdealAmount(amount: Int?): EditorUiState {
+    val since = draft.recurrence as? Recurrence.Since ?: return this
+    return copy(draft = draft.copy(recurrence = since.copy(idealAmount = amount?.takeIf { it in 1 until since.amount })))
+}
+
 fun EditorUiState.setAllPlacesWithin(minutes: Int?): EditorUiState {
     val since = draft.recurrence as? Recurrence.Since ?: return this
     return copy(draft = draft.copy(recurrence = since.copy(allPlacesWithinMinutes = minutes?.takeIf { it > 0 })))

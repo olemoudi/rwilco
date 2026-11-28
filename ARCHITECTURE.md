@@ -2988,6 +2988,16 @@ loud what DST and a change of zone do to a landing.
   kinds the active routines ask for (removing them and clearing the book when none), and books
   the hourly `EvidenceWorker` only while some active routine has evidence read after the fact.
   `ACTIVITY_RECOGNITION` is asked for in `ActivityPickerSheet`.
+- **A flexible span, «cada 2–3 semanas»** (0.221.0, D4; `Recurrence.Since.idealAmount`, `ideal`,
+  `routineIdeal`). The span is the limit and the deadline rings there as always; the ideal (same
+  unit, below the limit; anything else is no ideal) is where the questions open — `promptOpensAt`
+  answers it instead of the last quarter, which reopens the owner's 2026-10-24 rule *per
+  routine* at his own choice (`docs/propuestas-rutinas.md`, D4): the quarter stays the default.
+  Questions come strictly after the moment they open, as with the quarter. `withSpanOf` keeps the
+  ideal while it still sits below the new limit in the same unit. The label reads «Cada 2–3
+  semanas desde la última vez» (`rangeRes`), the editor's «Cada cuánto» card carries a «Con
+  margen» switch and stepper under the span (`FlexibleSpanRow`), and the routines row says
+  «lo ideal en 3 d · vence en 10 d» or «ya toca» (`RoutineRow.ideal`).
 - `ReminderScheduler` keeps one `setAlarmClock` armed per reminder — the only kind of alarm Doze
   never defers and the rate limiter never holds back — and writes the armed moment back to the
   row. **One pass at a time** (a mutex): passes come from six doors, and two side by side could

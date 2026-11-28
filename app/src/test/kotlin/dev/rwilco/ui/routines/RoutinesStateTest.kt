@@ -80,6 +80,17 @@ class RoutinesStateTest {
     }
 
     @Test
+    fun `a flexible span carries its ideal to the row, and a fixed one does not`() {
+        val fixed = routine("fixed", daysAgo = 5)
+        val flexible = fixed.copy(id = "flexible", recurrence = Recurrence.Since(21, RecurrenceUnit.DAYS, idealAmount = 14))
+        val rows = buildRoutinesState(listOf(fixed, flexible), RoutineFilter.All, now, zone, dayStart).rows.associateBy { it.id }
+        assertNull(rows.getValue("fixed").ideal)
+        val ideal = rows.getValue("flexible").ideal!!
+        assertTrue(ideal < rows.getValue("flexible").deadline)
+        assertEquals(Duration.ofDays(7), Duration.between(ideal, rows.getValue("flexible").deadline))
+    }
+
+    @Test
     fun `a routine told to start later is neither overdue nor counting`() {
         // "Empezando el 1 de octubre": the count runs from October, so the row says when it
         // starts rather than how long it has been, and nothing is owed meanwhile.

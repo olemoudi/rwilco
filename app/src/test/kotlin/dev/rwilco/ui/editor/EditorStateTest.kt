@@ -910,6 +910,16 @@ class EditorStateTest {
     }
 
     @Test
+    fun `the ideal sits below the limit or is not kept`() {
+        val routine = blank.withText("Cortar el pelo").setRecurrence(Recurrence.Since(6, RecurrenceUnit.WEEKS))
+        assertEquals(4, (routine.setIdealAmount(4).draft.recurrence as Recurrence.Since).idealAmount)
+        assertNull((routine.setIdealAmount(6).draft.recurrence as Recurrence.Since).idealAmount)
+        assertNull((routine.setIdealAmount(0).draft.recurrence as Recurrence.Since).idealAmount)
+        assertNull((routine.setIdealAmount(4).setIdealAmount(null).draft.recurrence as Recurrence.Since).idealAmount)
+        assertEquals(blank.draft, blank.setIdealAmount(2).draft)
+    }
+
+    @Test
     fun `a rule that is not a question is named under a routine, and a preset from one keeps no start`() {
         val garage = Trigger.Location(40.4, -3.7, 150, Presence.OUTSIDE, "Garaje")
         val nine = Trigger.TimeOfDay(LocalTime.of(9, 0))

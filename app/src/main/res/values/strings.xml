@@ -279,6 +279,8 @@
     <string name="notif_done_body_plain">Marked done.</string>
     <string name="history_routine_gap">every %1$s on average</string>
     <string name="routines_due">due %1$s</string>
+    <string name="routines_ideal">ideally %1$s</string>
+    <string name="routines_ideal_now">ideally now</string>
     <string name="routines_overdue">overdue %1$s</string>
     <string name="routines_new">New routine</string>
     <string name="routines_new_routine">Routine</string>
@@ -510,6 +512,15 @@
     <string name="recur_every">Every</string>
     <string name="recur_year">Every year</string>
     <string name="recur_years">Every %1$d years</string>
+    <string name="recur_range_hours">Every %1$d–%2$d h</string>
+    <string name="recur_range_days">Every %1$d–%2$d days</string>
+    <string name="recur_range_weeks">Every %1$d–%2$d weeks</string>
+    <string name="recur_range_months">Every %1$d–%2$d months</string>
+    <string name="recur_range_years">Every %1$d–%2$d years</string>
+    <string name="flexible_span_label">With some leeway</string>
+    <string name="flexible_span_off_hint">Asks whether you\'ve done it once a quarter of the time is left.</string>
+    <string name="flexible_span_on_hint">Asks from the ideal on; only rings at the limit, which is the span above.</string>
+    <string name="flexible_span_ideal">Ideally after</string>
     <string name="recur_unit_years">years</string>
     <string name="recur_counts_from">Counts from</string>
     <string name="recur_hour">At what time</string>
@@ -1964,6 +1975,10 @@
         <item>The Sound settings can now be listened to properly: the phone\'s alarm volume is a slider right there, so a sound can be chosen at the level it will actually arrive at; «Oírlo en continuo» plays it the way a full-screen reminder does, round and round (and stops itself after half a minute); and every one of those buttons turns into «Parar» while it is playing.</item>
     </string-array>
 
+    <string-array name="whats_new_0_221_0">
+        <item>A routine can have some leeway: «every 2–3 weeks». Turn on «With some leeway» under «How often» and choose the ideal. From the ideal on it starts asking, instead of waiting for the last quarter of the span. The alarm still only rings at the limit.</item>
+        <item>The routines list says where each one stands against the ideal: «ideally in 3 d · due in 10 d», or «ideally now» once it has passed.</item>
+    </string-array>
     <string-array name="whats_new_0_220_0">
         <item>Walking, running or cycling can mark a routine: «Walking for 20 min or more» counts it done when the walk ends, at the time it ended. A short stop, like a traffic light, does not cut the walk. By default it asks before counting it, because the phone sometimes guesses wrong. It needs the «Physical activity» permission.</item>
         <item>To spare the battery, what costs something to watch is only watched while some routine asks for it. Physical activity is registered only for the kinds you use, and the hourly look at apps and calls is no longer booked when no routine needs it.</item>

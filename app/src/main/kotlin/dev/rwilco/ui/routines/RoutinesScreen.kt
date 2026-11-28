@@ -588,6 +588,11 @@ private fun RoutineCard(
     // "vencida hace 3 semanas" over somebody the budget is pacing would be a lie the screen
     // tells about its own arithmetic. Told about and unanswered, it reads like anything overdue.
     val dueLine = when {
+        // A flexible span says where it stands against the ideal too: still ahead, or due now —
+        // the stretch in which the questions are asked (D4).
+        row.contactKind == null && row.done && row.ideal != null -> elapsed + separator +
+            (if (row.ideal > clock) stringResource(R.string.routines_ideal, countdownText(partsBetween(clock, row.ideal))) else stringResource(R.string.routines_ideal_now)) +
+            separator + stringResource(R.string.routines_due, due)
         row.contactKind == null -> elapsed + separator + stringResource(if (row.done) R.string.routines_due else R.string.routines_overdue, due)
         !row.done -> elapsed + separator + stringResource(R.string.routines_contact_unanswered)
         row.turnAt == null -> elapsed + separator + stringResource(R.string.routines_contact_no_turn)

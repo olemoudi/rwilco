@@ -757,6 +757,10 @@ fun EditorScreen(
                         onDeletePreset = viewModel::deleteRecurrencePreset,
                         contact = contact,
                     )
+                    // "Cada 2–3 semanas" (D4, 0.221.0): a routine's span can carry an ideal under it.
+                    (state.draft.recurrence as? Recurrence.Since)?.takeIf { routine && !contact && it.amount > 1 }?.let { since ->
+                        FlexibleSpanRow(since = since, onIdeal = viewModel::setIdealAmount)
+                    }
                     // A contact's cadence is Settings' or its own, and the form says which.
                     state.draft.contactKind?.let { kind ->
                         val months = state.contactSchedule(kind).monthsFor(state.draft.contactCloseness ?: Closeness.CLOSE)

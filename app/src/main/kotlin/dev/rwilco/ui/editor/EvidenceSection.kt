@@ -651,3 +651,52 @@ internal fun ActivityPickerSheet(onPick: (ActivityKind, Int) -> Unit, onDismiss:
         ) { Text(stringResource(R.string.evidence_bt_add), style = MaterialTheme.typography.titleMedium) }
     }
 }
+
+/**
+ * "Con margen" under a routine's span (D4, 0.221.0): a switch, and once on, the ideal below the
+ * limit — "cada 2–3 semanas". The line under it says what the two numbers do, because the
+ * difference between them is the whole of the feature.
+ */
+@Composable
+internal fun FlexibleSpanRow(since: dev.rwilco.model.Recurrence.Since, onIdeal: (Int?) -> Unit) {
+    val spacing = Tokens.spacing
+    val ideal = since.ideal
+    Column(Modifier.padding(top = spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = Tokens.sizes.touch)) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.flexible_span_label), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    text = stringResource(if (ideal == null) R.string.flexible_span_off_hint else R.string.flexible_span_on_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            androidx.compose.material3.Switch(
+                checked = ideal != null,
+                onCheckedChange = { on -> onIdeal(if (on) (since.amount * 2 / 3).coerceIn(1, since.amount - 1) else null) },
+            )
+        }
+        if (ideal != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.flexible_span_ideal),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                dev.rwilco.ui.components.Stepper(
+                    valueLabel = "$ideal",
+                    onDecrement = { onIdeal(ideal - 1) },
+                    onIncrement = { onIdeal(ideal + 1) },
+                    decrementEnabled = ideal > 1,
+                    incrementEnabled = ideal < since.amount - 1,
+                )
+            }
+            Text(
+                text = stringResource(dev.rwilco.ui.format.rangeRes(since.unit), ideal, since.amount),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
+}
