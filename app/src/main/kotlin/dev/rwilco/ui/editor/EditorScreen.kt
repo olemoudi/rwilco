@@ -47,6 +47,7 @@ import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.PlayArrow
 import dev.rwilco.model.resetsRoutine
+import dev.rwilco.model.voucherKeyOf
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Button
@@ -706,6 +707,10 @@ fun EditorScreen(
                         onEvidenceConfirm = viewModel::setEvidenceConfirm,
                         onRemoveEvidence = viewModel::removeEvidence,
                         contact = contact,
+                        records = state.voucherRecords,
+                        // Asked of the routine as it was saved: a row edited since is not the one its lines are about.
+                        keyOf = { voucher -> state.existing?.voucherKeyOf(voucher) },
+                        onRuleConfirm = viewModel::setRuleConfirm,
                     )
                 }
                 if (!creatingContact) EditorSection(

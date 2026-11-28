@@ -49,6 +49,10 @@ import androidx.compose.ui.res.stringResource
 import dev.rwilco.R
 import dev.rwilco.model.ActivityKind
 import dev.rwilco.model.Evidence
+import dev.rwilco.model.TrustAdvice
+import dev.rwilco.model.Voucher
+import dev.rwilco.model.VoucherRecord
+import dev.rwilco.model.trustAdvice
 import dev.rwilco.model.TriggerRule
 import dev.rwilco.model.resetsRoutine
 import dev.rwilco.ui.components.NoBounce
@@ -87,6 +91,11 @@ internal fun EvidenceSection(
     onRemoveEvidence: (String) -> Unit,
     /** A contact's card: a call is all it is offered, and the empty line says so. */
     contact: Boolean = false,
+    /** What each voucher has done so far, by `voucherKey` (E3): said under its row, with advice. */
+    records: Map<String, VoucherRecord> = emptyMap(),
+    /** The key a row is filed under, asked of the routine as saved: null for one not saved yet. */
+    keyOf: (Voucher) -> String? = { null },
+    onRuleConfirm: (Int, Boolean) -> Unit = { _, _ -> },
 ) {
     val spacing = Tokens.spacing
     val places = rules.indices.filter { rules[it].resetsRoutine }
@@ -102,6 +111,7 @@ internal fun EvidenceSection(
         }
         Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
             for (index in places) {
+                Column {
                 TriggerEditRow(
                     rule = rules[index],
                     today = today,
@@ -113,9 +123,18 @@ internal fun EvidenceSection(
                     onEditCondition = { conditionIndex -> onEditCondition(index, conditionIndex) },
                     onRemoveCondition = { conditionIndex -> onRemoveCondition(index, conditionIndex) },
                 )
+                keyOf(Voucher.Place(index))?.let { records[it] }?.let { record ->
+                    RecordLine(record, confirm = rules[index].confirm, onConfirm = { onRuleConfirm(index, it) })
+                }
+                }
             }
             for (piece in evidence) {
-                EvidenceRow(piece, onConfirm = { onEvidenceConfirm(piece.id, it) }, onRemove = { onRemoveEvidence(piece.id) })
+                Column {
+                    EvidenceRow(piece, onConfirm = { onEvidenceConfirm(piece.id, it) }, onRemove = { onRemoveEvidence(piece.id) })
+                    keyOf(Voucher.Source(piece.id))?.let { records[it] }?.let { record ->
+                        RecordLine(record, confirm = piece.confirm, onConfirm = { onEvidenceConfirm(piece.id, it) })
+                    }
+                }
             }
         }
         // A device is only heard with the permission; taken away in system settings, the row
@@ -138,6 +157,42 @@ internal fun EvidenceSection(
             Spacer(Modifier.width(spacing.sm))
             Text(text = stringResource(R.string.editor_evidence_add), style = MaterialTheme.typography.titleMedium)
         }
+    }
+}
+
+/**
+ * What a voucher has done (E3, 0.223.0): "la marcó 5 veces · 2 deshechas · dijiste que no 1", and
+ * under it, when the numbers say it plainly, the change of trust they suggest with the button
+ * that makes it.
+ */
+@Composable
+private fun RecordLine(record: VoucherRecord, confirm: Boolean, onConfirm: (Boolean) -> Unit) {
+    val spacing = Tokens.spacing
+    val parts = buildList {
+        if (record.counted > 0) add(androidx.compose.ui.res.pluralStringResource(R.plurals.evidence_record_counted, record.counted, record.counted))
+        if (record.undone > 0) add(androidx.compose.ui.res.pluralStringResource(R.plurals.evidence_record_undone, record.undone, record.undone))
+        if (record.declined > 0) add(androidx.compose.ui.res.pluralStringResource(R.plurals.evidence_record_declined, record.declined, record.declined))
+    }
+    if (parts.isEmpty()) return
+    Column(Modifier.padding(start = spacing.md, top = spacing.xs)) {
+        Text(
+            text = parts.joinToString(stringResource(R.string.common_separator)),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        when (trustAdvice(record, confirm)) {
+            TrustAdvice.ASK_FIRST -> AdviceRow(stringResource(R.string.evidence_advice_ask), stringResource(R.string.evidence_trust_ask)) { onConfirm(true) }
+            TrustAdvice.COUNT_ALONE -> AdviceRow(stringResource(R.string.evidence_advice_alone), stringResource(R.string.evidence_trust_alone)) { onConfirm(false) }
+            null -> Unit
+        }
+    }
+}
+
+@Composable
+private fun AdviceRow(said: String, action: String, onClick: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(said, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+        androidx.compose.material3.TextButton(onClick = onClick, modifier = Modifier.heightIn(min = Tokens.sizes.touch)) { Text(action) }
     }
 }
 

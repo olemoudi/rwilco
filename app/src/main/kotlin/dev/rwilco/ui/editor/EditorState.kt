@@ -26,6 +26,7 @@ import dev.rwilco.model.MAX_PRESET_NAME
 import dev.rwilco.model.MAX_TEXT_LENGTH
 import dev.rwilco.model.Preset
 import dev.rwilco.model.Recurrence
+import dev.rwilco.model.VoucherRecord
 import dev.rwilco.model.resetsRoutine
 import dev.rwilco.model.withConfirm
 import dev.rwilco.model.Evidence
@@ -303,6 +304,8 @@ data class EditorUiState(
     val savedPlaces: List<SavedPlace> = emptyList(),
     /** The other routines, for "hacer otra rutina cuenta también" (0.217.0). */
     val otherRoutines: List<RoutineChoice> = emptyList(),
+    /** What each thing that marks this routine done has done so far, by `voucherKey` (E3, 0.223.0). */
+    val voucherRecords: Map<String, VoucherRecord> = emptyMap(),
     /** What has happened to this reminder, newest first; empty for a new one or a preset. */
     val history: List<FiringEvent> = emptyList(),
     /**

@@ -3014,6 +3014,17 @@ loud what DST and a change of zone do to a landing.
   when they are not tomorrow, in the person's own hours, none past the deadline — and «otro
   momento» (`MomentSheet`). The history says «dijiste que lo harías…» (`FiringKind.PLANNED`, the
   moment in the detail). `PlansTest` pins the model, `RoutinePromptDeviceTest` the doors.
+- **Each voucher's record, and the trust it suggests** (0.223.0, E3, `VoucherRecords.kt`). Read
+  off the history as written (`voucherRecords`): a RESET is a count, an UNRESET takes the latest
+  RESET before it back (the pairing `Rounds` uses), an ASKED line *carrying a detail* is a time it
+  asked first (a rule's question carries none), a DECLINED a «no»; filed under `voucherKey` —
+  an evidence's id, or a place rule's index and doorway, so a place replaced by an edit starts a
+  record of its own. The editor reads the keys off the routine **as saved** (`voucherKeyOf` on
+  `existing`) and shows each row's line under it (`RecordLine`), and `trustAdvice` offers a
+  button only when the numbers are plain: counting alone and taken back at least twice and a
+  third of the time → ask first; asking, answered «sí» at least three times, never «no», never
+  undone → stop asking. Nothing changes until the button is pressed (and the form saved).
+  `VoucherRecordsTest` pins the reading and the thresholds.
 - `ReminderScheduler` keeps one `setAlarmClock` armed per reminder — the only kind of alarm Doze
   never defers and the rate limiter never holds back — and writes the armed moment back to the
   row. **One pass at a time** (a mutex): passes come from six doors, and two side by side could

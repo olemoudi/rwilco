@@ -1471,6 +1471,20 @@
     <string name="evidence_trust_ask_hint">Un aviso pregunta «¿la cuento como hecha?»: un toque dice que sí, con la fecha en que pasó. Si no contestas, no cambia nada.</string>
     <string name="evidence_remove_named">Quitar «%1$s»</string>
     <string name="evidence_removed">Quitado</string>
+    <plurals name="evidence_record_counted">
+        <item quantity="one">la marcó 1 vez</item>
+        <item quantity="other">la marcó %d veces</item>
+    </plurals>
+    <plurals name="evidence_record_undone">
+        <item quantity="one">%d deshecha</item>
+        <item quantity="other">%d deshechas</item>
+    </plurals>
+    <plurals name="evidence_record_declined">
+        <item quantity="one">dijiste que no 1 vez</item>
+        <item quantity="other">dijiste que no %d veces</item>
+    </plurals>
+    <string name="evidence_advice_ask">Se deshace a menudo. ¿Que pregunte antes?</string>
+    <string name="evidence_advice_alone">Siempre dices que sí. ¿Que deje de preguntar?</string>
     <string name="evidence_kind_bluetooth">Un dispositivo Bluetooth</string>
     <string name="evidence_kind_bluetooth_hint">El coche, unos cascos… y Android Auto, a través del Bluetooth del coche</string>
     <string name="evidence_bt_sheet_title">¿Qué dispositivo?</string>
@@ -1976,6 +1990,10 @@
         <item>Los ajustes de sonido ya se pueden escuchar en condiciones: el volumen de alarma del móvil es un deslizador ahí mismo, para elegir un sonido al volumen al que va a llegar de verdad; «Oírlo en continuo» lo reproduce como lo hace un aviso a pantalla completa, una y otra vez (y se para solo a los treinta segundos); y cada uno de esos botones pasa a ser «Parar» mientras suena.</item>
     </string-array>
 
+    <string-array name="whats_new_0_223_0">
+        <item>Cada cosa que marca sola una rutina dice cómo le va: «la marcó 5 veces · 2 deshechas · dijiste que no 1», bajo su fila en «Se marca sola cuando…».</item>
+        <item>Y propone el cambio cuando los números lo dejan claro. Si una que marca sola se deshace a menudo, ofrece que pregunte antes. Si una que pregunta recibe siempre un sí, ofrece que deje de preguntar. Es un botón: nada cambia sin que lo pulses.</item>
+    </string-array>
     <string-array name="whats_new_0_222_0">
         <item>«¿Cuándo lo haces?»: la pregunta de una rutina tiene un tercer botón, y su menú ⋯ una opción nueva. Eliges un momento (esta tarde, mañana por la mañana, el sábado… u otro) y la rutina no te pregunta antes. En ese momento te pregunta una sola vez, con «Dijiste que ahora». Si el plazo llega igualmente, la alarma recuerda lo que dijiste.</item>
         <item>Un momento después del plazo no es un plan sino posponer, y así se apunta. Marcarla hecha borra el plan.</item>

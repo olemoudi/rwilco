@@ -26,6 +26,7 @@ import dev.rwilco.model.cadenceFor
 import dev.rwilco.model.contactScheduleOf
 import java.time.DayOfWeek
 import dev.rwilco.model.Recurrence
+import dev.rwilco.model.voucherRecords
 import dev.rwilco.model.isContact
 import dev.rwilco.model.Evidence
 import dev.rwilco.model.FiringKind
@@ -281,6 +282,7 @@ class EditorViewModel(
                 savedPlaces = current.savedPlaces,
                 // The routines another one can count as (0.217.0, B6): never itself, never a
                 // contact, never one already finished.
+                voucherRecords = if (loaded?.isRoutine == true) voucherRecords(written) else emptyMap(),
                 otherRoutines = repository.allNow()
                     .filter { it.isRoutine && !it.isContact && it.id != draftId && it.status != Status.DONE }
                     .sortedBy { it.text.lowercase() }
