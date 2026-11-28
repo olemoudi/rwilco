@@ -10,6 +10,8 @@ import dev.rwilco.RwilcoApplication
 import dev.rwilco.geo.PlaceWatchStore
 import dev.rwilco.R
 import dev.rwilco.model.Crossing
+import dev.rwilco.model.Evidence
+import dev.rwilco.model.detail
 import dev.rwilco.model.FiringKind
 import dev.rwilco.model.GeofenceIds
 import dev.rwilco.model.PlaceWatchState
@@ -139,6 +141,59 @@ class RoutinePromptDeviceTest {
         assertNotNull(first)
         app.firing.resetBy(id, ruleIndex = 0)
         assertEquals(first, app.repository.get(id)!!.lastDealtAt)
+    }
+
+    /**
+     * «Hacer otra rutina cuenta también» (0.217.0): a "hecho" on «Lavar el coche» counts «Mover el
+     * coche» done by itself, with the mute word — and goes no further than that one hop. A routine
+     * that asks first gets the question, and its «sí» is the reset, dated to when it was seen; a
+     * «no» writes only that it was declined.
+     */
+    @Test
+    fun aHechoOnAnotherRoutineCountsByItselfOrAsksFirst() = runBlocking {
+        val now = app.clock.instant()
+        fun routine(rid: String, text: String, evidence: List<Evidence> = emptyList()) = Reminder(
+            id = rid,
+            text = text,
+            recurrence = Recurrence.Since(21, RecurrenceUnit.DAYS, evidence = evidence),
+            createdAt = now.minus(Duration.ofDays(17)),
+            updatedAt = now.minus(Duration.ofDays(17)),
+        )
+        val wash = UUID.randomUUID().toString()
+        val tyres = UUID.randomUUID().toString()
+        val beyond = UUID.randomUUID().toString()
+        app.repository.save(routine(wash, "Lavar el coche"))
+        val car = app.repository.get(id)!!
+        app.repository.save(car.copy(recurrence = Recurrence.Since(21, RecurrenceUnit.DAYS, evidence = listOf(Evidence.OtherRoutine("e1", wash, "Lavar el coche")))))
+        val asks = Evidence.OtherRoutine("e2", wash, "Lavar el coche", confirm = true)
+        app.repository.save(routine(tyres, "Mirar las ruedas", listOf(asks)))
+        // Named after the car, which is itself only counted by another routine: one hop, no more.
+        app.repository.save(routine(beyond, "Limpiar el garaje", listOf(Evidence.OtherRoutine("e3", id, "Mover el coche"))))
+
+        app.firing.dismiss(wash)
+        assertNotNull("doing the wash moves the car", app.repository.get(id)!!.lastDealtAt)
+        assertEquals(FiringKind.RESET, app.repository.historyAsWritten(id).last().kind)
+        val notice = posted(context.getString(R.string.notif_reset_title, "Mover el coche"))
+        assertNotNull("the mute word about it was not posted", notice)
+        assertEquals(context.getString(R.string.notif_reset_routine, "Lavar el coche"), notice!!.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+        assertNull("one hop: the garage is not counted by the car being counted", app.repository.get(beyond)!!.lastDealtAt)
+
+        // Asking first: nothing written, a card with two answers.
+        assertNull(app.repository.get(tyres)!!.lastDealtAt)
+        val question = posted(context.getString(R.string.notif_vouch_title, "Mirar las ruedas"))
+        assertNotNull("the «¿lo cuento?» card was not posted", question)
+        assertEquals(listOf(context.getString(R.string.notif_vouch_yes), context.getString(R.string.notif_vouch_no)), question!!.actions.map { it.title.toString() })
+        val seenAt = app.clock.instant().minus(Duration.ofMinutes(5)).truncatedTo(java.time.temporal.ChronoUnit.MILLIS)
+        app.firing.confirmVouch(tyres, asks.detail(), ruleIndex = null, at = seenAt)
+        assertEquals(seenAt, app.repository.get(tyres)!!.lastDealtAt)
+        assertEquals(FiringKind.RESET, app.repository.historyAsWritten(tyres).last().kind)
+        // A second yes to the same card is refused: done since.
+        app.firing.confirmVouch(tyres, asks.detail(), ruleIndex = null, at = seenAt.minus(Duration.ofMinutes(1)))
+        assertEquals(seenAt, app.repository.get(tyres)!!.lastDealtAt)
+        // And a no is a line, nothing more.
+        app.firing.declineVouch(tyres, asks.detail(), ruleIndex = null)
+        assertEquals(FiringKind.DECLINED, app.repository.historyAsWritten(tyres).last().kind)
+        assertEquals(seenAt, app.repository.get(tyres)!!.lastDealtAt)
     }
 
     /**

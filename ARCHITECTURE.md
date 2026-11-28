@@ -2911,6 +2911,36 @@ loud what DST and a change of zone do to a landing.
   `Rounds` ignores VISITED. The editor's "Y además" card asks «cada uno / todos» above the rules
   only once two places count as done (`AllPlacesChoice`, lengths as chips from 30 min to a week).
   `AllPlacesTest` pins the model; `RoutinePromptDeviceTest` and `RoutinesTourTest` the phone.
+- **Evidence: what can vouch for a deed besides a place** (0.217.0, `Evidence.kt`, the owner's
+  A1/A2/B3/B6 of `docs/propuestas-rutinas.md`). A routine's rules used to do two jobs on one card,
+  asking and vouching; vouching is not a moment to tell anybody anything, and most deeds have no
+  place. So `Recurrence.Since.evidence` is a list of its own (additive, `EncodeDefault.NEVER`,
+  read element by element through `TolerantEvidence` so an unknown kind is dropped, not the span;
+  `withSpanOf` carries it), and the editor gives it its own card, **«Se marca sola cuando…»**
+  (`EvidenceSection`): the places marked «cuenta como hecho» — **still rules**, because every part
+  of the watch reads rules and a place under a routine already is the evidence it should be — and
+  the rest. Which card a place is added from decides whether it asks or vouches
+  (`EditorSheet.Configure.vouches`), so `LocationSheet` lost its role choice and asks instead
+  **how far to trust it** (`TrustChoice`): counted by itself (the old reset, mute card with
+  "deshacer") or **asked first** (`TriggerRule.confirm`, `Evidence.confirm`): a card on the
+  question channel, «¿Cuento «X» como hecha?», whose «sí» is `ReminderFiring.confirmVouch` — the
+  reset dated to the moment it was seen — and whose «no» is a `DECLINED` line and nothing else;
+  unanswered, nothing changes. A place added as evidence opens with its stay asked for (B3:
+  `dwellMinutes` already existed; walking past the gym is not training).
+  `Voucher` (`AllPlaces.kt`) is the one name for both kinds — `Place(ruleIndex)` or
+  `Source(evidenceId)` — and the round of «todas en X» is now every voucher (`vouchers`,
+  `vouchersVisited`, `completesRound`): an evidence line is matched by its id, read off its
+  detail, `ev:<id>:<kind>:<label>` (`Evidence.detail`, `evidenceWordOf`), which also carries the
+  words the history card says once the evidence is gone. `ReminderFiring.vouchLocked` is the gate
+  every voucher shares (active, not inside the quiet, not done since `at`, not an echo, the round,
+  asking first, the write — dated back through `doneEarlier` when `at` is past), `resetBy` keeps
+  only what is a place's own (the rule, the speed, the fences) and `vouchBy` is the door for the
+  rest. **The first kind is another routine** (`Evidence.OtherRoutine`, B6): every routine
+  "hecho" — `dismiss` (not a skip), `writeDated`, a reset, a confirmed vouch — is passed on
+  (`passOn`, `vouchedBy`) to the active routines that name it, **one hop**: what an
+  `OtherRoutine` counted is not passed on again, so a chain written by accident cannot mark half
+  the list from one tap. `EvidenceTest` pins the model, `EditorStateTest` the form,
+  `RoutinePromptDeviceTest` the firing and `RoutinesTourTest` the card.
 - `ReminderScheduler` keeps one `setAlarmClock` armed per reminder — the only kind of alarm Doze
   never defers and the rate limiter never holds back — and writes the armed moment back to the
   row. **One pass at a time** (a mutex): passes come from six doors, and two side by side could

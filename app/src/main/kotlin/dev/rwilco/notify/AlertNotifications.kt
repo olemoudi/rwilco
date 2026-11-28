@@ -28,6 +28,7 @@ import dev.rwilco.ui.format.ringReason
 import dev.rwilco.model.NetWord
 import dev.rwilco.model.saysItGotAway
 import dev.rwilco.model.Presence
+import dev.rwilco.model.Evidence
 import dev.rwilco.model.Reminder
 import dev.rwilco.model.isContact
 import dev.rwilco.model.isRoutine
@@ -408,14 +409,11 @@ object AlertNotifications {
     fun resetNotice(
         context: Context,
         reminder: Reminder,
-        place: Trigger.Location,
+        /** What counted it, in words: [placeWords], [evidenceWords], or the round's `notif_reset_all`. */
+        said: String,
         previous: Instant?,
         line: Long? = null,
-        /** Every place of the round by name, when it took all of them to count (0.216.0); null for one place. */
-        round: List<String>? = null,
     ) {
-        val doorRes = if (place.presence == Presence.INSIDE) R.string.notif_reset_arrive else R.string.notif_reset_leave
-        val said = if (round.isNullOrEmpty()) context.getString(doorRes, place.label) else context.getString(R.string.notif_reset_all, round.joinToString(", "))
         val undo = Intent(context, AlertActionReceiver::class.java)
             .setAction(AlertActionReceiver.ACTION_UNDO_RESET)
             .setData(ReminderScheduler.reminderUri(reminder.id))
@@ -432,6 +430,57 @@ object AlertNotifications {
             UNDO_NOTICE_MS,
             confirm = true,
         )
+    }
+
+    /** A place that counted a routine as done, in words: the side of the line and its name. */
+    fun placeWords(context: Context, place: Trigger.Location): String =
+        context.getString(if (place.presence == Presence.INSIDE) R.string.notif_reset_arrive else R.string.notif_reset_leave, place.label)
+
+    /** A piece of evidence that counted a routine as done, in words (0.217.0). */
+    fun evidenceWords(context: Context, evidence: Evidence): String = when (evidence) {
+        is Evidence.OtherRoutine -> context.getString(R.string.notif_reset_routine, evidence.text)
+    }
+
+    /**
+     * Evidence that asks first ([Evidence.confirm], [TriggerRule.confirm], 0.217.0): «¿Lo cuento
+     * como hecho?», what was seen, and two answers. Nothing is written until one of them is
+     * given — «sí» counts it, dated to [at], the moment it was seen; «no» writes only that it was
+     * declined. A card nobody answers changes nothing, so the routine goes on as it would have:
+     * on the question channel, like a routine's question, silent outside waking hours.
+     */
+    fun confirmEvidence(context: Context, reminder: Reminder, said: String, detail: String, ruleIndex: Int?, at: Instant, awake: Boolean) {
+        ensureQuietChannels(context)
+        fun answer(action: String) = PendingIntent.getBroadcast(
+            context,
+            0,
+            Intent(context, AlertActionReceiver::class.java)
+                .setAction(action)
+                .setData(ReminderScheduler.reminderUri(reminder.id))
+                .putExtra(AlertActionReceiver.EXTRA_DETAIL, detail)
+                .putExtra(AlertActionReceiver.EXTRA_RULE, ruleIndex ?: -1)
+                .putExtra(AlertActionReceiver.EXTRA_AT, at.toEpochMilli()),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val builder = NotificationCompat.Builder(context, CHANNEL_ASK)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.notif_vouch_title, reminder.text))
+            .setContentText(said)
+            .setContentIntent(routinesIntent(context, evidenceNotificationId(reminder.id), reminder.id))
+            .setAutoCancel(true)
+            .setSilent(!awake)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setGroup(BUNDLE)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+            .setColor(ROUTINE_ARGB)
+            .addAction(0, context.getString(R.string.notif_vouch_yes), answer(AlertActionReceiver.ACTION_CONFIRM_EVIDENCE))
+            .addAction(0, context.getString(R.string.notif_vouch_no), answer(AlertActionReceiver.ACTION_DECLINE_EVIDENCE))
+        runCatching { NotificationManagerCompat.from(context).notify(evidenceNotificationId(reminder.id), builder.build()) }
+    }
+
+    fun cancelEvidence(context: Context, reminderId: String) {
+        runCatching { NotificationManagerCompat.from(context).cancel(evidenceNotificationId(reminderId)) }
     }
 
     /**
@@ -851,6 +900,7 @@ object AlertNotifications {
             // the bundle: a "hecho" answers the question as surely as its own button does.
             manager.cancel(askNotificationId(reminderId))
             manager.cancel(resetNotificationId(reminderId))
+            manager.cancel(evidenceNotificationId(reminderId))
         }
     }
 
@@ -988,6 +1038,8 @@ object AlertNotifications {
     fun askNotificationId(reminderId: String): Int = ("ask:$reminderId").hashCode()
 
     fun resetNotificationId(reminderId: String): Int = ("reset:$reminderId").hashCode()
+
+    fun evidenceNotificationId(reminderId: String): Int = ("vouch:$reminderId").hashCode()
 
     /**
      * Which of our cards are in the shade right now, by id — what Home's "esperando respuesta"

@@ -81,7 +81,9 @@ object ReminderCodec {
         }
         // Written only when true (see TriggerRule.resets); anything unreadable is the rule that asks.
         val resets = runCatching { (obj["resets"] as? JsonPrimitive)?.booleanOrNull }.getOrNull() ?: false
-        return TriggerRule(trigger, kept, resets = resets)
+        // The same for asking first (0.217.0): unreadable is counting by itself, which is what it did.
+        val confirm = runCatching { (obj["confirm"] as? JsonPrimitive)?.booleanOrNull }.getOrNull() ?: false
+        return TriggerRule(trigger, kept, resets = resets, confirm = confirm)
     }
 
     fun encodeActions(actions: Set<Action>): String = json.encodeToString(strings, actions.map { it.name })

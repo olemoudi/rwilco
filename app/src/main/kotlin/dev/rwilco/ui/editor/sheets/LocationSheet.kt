@@ -117,16 +117,16 @@ fun LocationSheet(
      */
     onKeepPlace: ((SavedPlace) -> Unit)? = null,
     /**
-     * Under a routine, what the place does: asks whether it has been done, or counts as done
-     * ([TriggerRule.resets]). Opens on "counts as done" for a place being added — the owner's
-     * own reading of what a place is for on a routine — and on the rule's answer for one being
-     * edited. The side of the line is the same question everywhere else here: a doorway ("al
-     * salir del garaje") or a state ("mientras esté en el garaje"), and a routine gets both,
-     * because "ya estás allí" is exactly the case where nobody is ever seen crossing.
+     * A place that counts a routine as done (0.217.0, «Se marca sola cuando…»): the sheet then
+     * asks how far to trust it — count it by itself, or ask first ([TriggerRule.confirm]) — and
+     * an arrival added here is asked to last, because walking past the gym is not training.
+     * Which card the place was added from decides whether it asks or vouches, so the sheet no
+     * longer asks that. The side of the line is the same question everywhere else here: a
+     * doorway or a state, because "ya estás allí" is the case where nobody is seen crossing.
      */
-    initialResets: Boolean = true,
-    /** Whether the role row above is asked at all: under a routine, and nowhere else. */
-    pickRole: Boolean = false,
+    vouching: Boolean = false,
+    /** Under [vouching], the rule's own answer for one being edited; a place being added counts by itself. */
+    initialConfirm: Boolean = false,
     /**
      * The speed fence already on the rule, for a place being edited ([Condition.Moving]). Null is
      * a place with none, and a place being added.
@@ -134,14 +134,14 @@ fun LocationSheet(
     initialSpeed: Condition.Moving? = null,
     /**
      * The **editor's** confirm, carrying everything this sheet decides beside the place: the speed
-     * fence, and (under a routine) the role. Null in Settings and in the condition sheet, which
+     * fence, and (under [vouching]) whether it asks first. Null in Settings and in the condition sheet, which
      * want the place and nothing else — and where a fence would have nowhere to go, which is why
      * the row that sets one only appears with this.
      */
     onConfirmRule: ((Trigger.Location, Condition.Moving?, Boolean) -> Unit)? = null,
 ) {
     var label by rememberSaveable { mutableStateOf(initial?.label ?: "") }
-    var resets by rememberSaveable { mutableStateOf(initialResets) }
+    var confirm by rememberSaveable { mutableStateOf(initialConfirm) }
     var presence by rememberSaveable { mutableStateOf((initial?.presence ?: Presence.INSIDE).name) }
     // A place being *added* is asked for as a doorway: "al llegar a casa" is the sentence people
     // write, and the state reading — "mientras esté en casa" — is a tap away on the same switch.
@@ -151,7 +151,8 @@ fun LocationSheet(
     // The rate, and whether it is being asked for at all. Two pieces of state and not one
     // nullable, so turning the switch off and on again offers back the number that was typed
     // rather than the default — the same shape "Guardar como lugar" has.
-    var dwellOn by rememberSaveable { mutableStateOf(initial?.dwellMinutes != null && initial.onCrossing) }
+    // A place added as evidence opens with the stay asked for (B3): passing by is not the deed.
+    var dwellOn by rememberSaveable { mutableStateOf(if (initial == null) vouching else initial.dwellMinutes != null && initial.onCrossing) }
     var dwellMinutes by rememberSaveable { mutableIntStateOf(initial?.dwellMinutes ?: DEFAULT_DWELL_MINUTES) }
     // The speed fence, in the two pieces the rate is kept in and for the same reason: turning the
     // switch off and on again offers back the threshold that was chosen, not the default.
@@ -343,7 +344,7 @@ fun LocationSheet(
                 placeId = kept
             }
             val place = Trigger.Location(lat!!, lng!!, radius, Presence.valueOf(presence), label.trim(), onCrossing, rate, placeId = placeId)
-            onConfirmRule?.invoke(place, fence, resets) ?: onConfirm(place)
+            onConfirmRule?.invoke(place, fence, confirm) ?: onConfirm(place)
         },
         confirmLabel = stringResource(if (initial == null) R.string.sheet_add else R.string.sheet_done),
         confirmEnabled = known && label.isNotBlank() && (rate == null || rate in MIN_DWELL_MINUTES..MAX_DWELL_MINUTES),
@@ -417,9 +418,9 @@ fun LocationSheet(
                 onPresence = { presence = it.name },
                 onCrossingChange = { onCrossing = it },
             )
-            // A routine's doorway asks, or counts as done: the choice the role row puts, right
-            // under the side of the line it is about (see Prompt.kt).
-            if (pickRole) RoleChoice(resets = resets, onChange = { resets = it })
+            // How far a place that counts as done is trusted, right under the side of the line
+            // it is about (see Evidence.kt).
+            if (vouching) TrustChoice(confirm = confirm, onChange = { confirm = it })
             // Only under a doorway, because only a doorway can be asked to be stayed at: a side
             // of a line already holds for as long as somebody is on it, and asking a state to
             // last is the same state. The switch simply disappears with the reading, which is
@@ -681,25 +682,24 @@ private fun KeepPlaceRow(keep: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 /**
- * What a routine's doorway does: ask whether it has been done, or count as having done it.
- * Two readings of one crossing, and the line under them says what each one costs, because
- * "counts as done" is the app acting on its own and somebody should know before they pick it.
+ * How far a piece of evidence is trusted (0.217.0): counted by itself — the app acts, and a mute
+ * card offers to take it back — or asked about first. The line under them says what each costs.
  */
 @Composable
-private fun RoleChoice(resets: Boolean, onChange: (Boolean) -> Unit) {
+internal fun TrustChoice(confirm: Boolean, onChange: (Boolean) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.spacing.sm)) {
         Text(
-            text = stringResource(R.string.place_role),
+            text = stringResource(R.string.evidence_trust),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         SegmentedChoice(
-            options = listOf(stringResource(R.string.place_role_ask), stringResource(R.string.place_role_reset)),
-            selectedIndex = if (resets) 1 else 0,
+            options = listOf(stringResource(R.string.evidence_trust_alone), stringResource(R.string.evidence_trust_ask)),
+            selectedIndex = if (confirm) 1 else 0,
             onSelect = { onChange(it == 1) },
         )
         Text(
-            text = stringResource(if (resets) R.string.place_role_reset_hint else R.string.place_role_ask_hint),
+            text = stringResource(if (confirm) R.string.evidence_trust_ask_hint else R.string.evidence_trust_alone_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

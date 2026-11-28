@@ -828,6 +828,46 @@ class EditorStateTest {
     }
 
     @Test
+    fun `a place added from the evidence card vouches, and one added as a question does not`() {
+        val garage = Trigger.Location(40.4, -3.7, 150, Presence.OUTSIDE, "Garaje", onCrossing = true)
+        val routine = blank.withText("Mover el coche").setRecurrence(Recurrence.Since(21, RecurrenceUnit.DAYS))
+        val opened = routine.openEvidencePlace()
+        assertEquals(EditorSheet.Configure(TriggerKind.PLACE, null, null, vouches = true), opened.sheet)
+        // What the screen hands back for a vouching place: resets, and the trust the sheet chose.
+        val vouching = opened.commitTrigger(null, garage, resets = true, confirm = true)
+        assertTrue(vouching.draft.rules.single().resets)
+        assertTrue(vouching.draft.rules.single().confirm)
+        // Re-opened, it opens as evidence again; edited with no answer, it keeps its trust.
+        assertTrue((vouching.editTrigger(0).sheet as EditorSheet.Configure).vouches)
+        assertTrue(vouching.commitTrigger(0, garage.copy(radiusM = 200), resets = true).draft.rules.single().confirm)
+        // A question never asks first: there is nothing to count.
+        val asking = routine.commitTrigger(null, garage, resets = false, confirm = true)
+        assertFalse(asking.draft.rules.single().confirm)
+        assertFalse((asking.editTrigger(0).sheet as EditorSheet.Configure).vouches)
+        // And the trust is changed on a vouching place alone.
+        assertFalse(vouching.setRuleConfirm(0, false).draft.rules.single().confirm)
+        assertFalse(asking.setRuleConfirm(0, true).draft.rules.single().confirm)
+    }
+
+    @Test
+    fun `another routine is evidence once, can ask first, and comes back where it was`() {
+        val routine = blank.withText("Mover el coche").setRecurrence(Recurrence.Since(21, RecurrenceUnit.DAYS))
+        val one = routine.openRoutinePicker().addRoutineEvidence("wash", "Lavar el coche", "e1")
+        assertEquals(EditorSheet.None, one.sheet)
+        val twice = one.addRoutineEvidence("wash", "Lavar el coche", "e2").addRoutineEvidence("tyres", "Ruedas", "e3")
+        val evidence = (twice.draft.recurrence as Recurrence.Since).evidence
+        assertEquals(listOf("e1", "e3"), evidence.map { it.id })
+        val asking = twice.setEvidenceConfirm("e1", true)
+        assertTrue((asking.draft.recurrence as Recurrence.Since).evidence.first().confirm)
+        val removed = asking.removeEvidence("e1")
+        assertEquals(listOf("e3"), (removed.draft.recurrence as Recurrence.Since).evidence.map { it.id })
+        val back = removed.restoreEvidence(0, (asking.draft.recurrence as Recurrence.Since).evidence.first())
+        assertEquals(asking.draft.recurrence, back.draft.recurrence)
+        // Not a routine: nothing to vouch for, and the draft is left alone.
+        assertEquals(blank.draft, blank.addRoutineEvidence("wash", "Lavar el coche", "e1").draft)
+    }
+
+    @Test
     fun `a rule that is not a question is named under a routine, and a preset from one keeps no start`() {
         val garage = Trigger.Location(40.4, -3.7, 150, Presence.OUTSIDE, "Garaje")
         val nine = Trigger.TimeOfDay(LocalTime.of(9, 0))

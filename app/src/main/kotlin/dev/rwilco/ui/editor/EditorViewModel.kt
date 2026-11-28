@@ -26,6 +26,8 @@ import dev.rwilco.model.cadenceFor
 import dev.rwilco.model.contactScheduleOf
 import java.time.DayOfWeek
 import dev.rwilco.model.Recurrence
+import dev.rwilco.model.isContact
+import dev.rwilco.model.Evidence
 import dev.rwilco.model.FiringKind
 import dev.rwilco.model.isRoutine
 import dev.rwilco.model.RecurrenceUnit
@@ -107,6 +109,8 @@ sealed interface EditorEvent {
     data class RecurrenceConditionRemoved(val index: Int, val condition: Condition) : EditorEvent
     /** The set's deadline was cleared. */
     data class DeadlineCleared(val deadline: Deadline) : EditorEvent
+    /** A piece of a routine's evidence left the form; [index] is where it sat. */
+    data class EvidenceRemoved(val index: Int, val evidence: Evidence) : EditorEvent
     data object Close : EditorEvent
 
     /** "Guardar" was pressed on a draft that cannot be saved; [error] is the first reason why. */
@@ -275,6 +279,12 @@ class EditorViewModel(
                 understood = whenInText(draft.text, now, clock.zone, current.dayParts, current.savedPlaces, current.dayShape),
                 kindOrder = if (current.popularTriggersFirst) triggerKindsByUse(past, now) else OFFERED_KINDS,
                 savedPlaces = current.savedPlaces,
+                // The routines another one can count as (0.217.0, B6): never itself, never a
+                // contact, never one already finished.
+                otherRoutines = repository.allNow()
+                    .filter { it.isRoutine && !it.isContact && it.id != draftId && it.status != Status.DONE }
+                    .sortedBy { it.text.lowercase() }
+                    .map { RoutineChoice(it.id, it.text) },
                 savedWindows = current.savedWindows,
                 // A routine asks every morning, and fourteen lines of "preguntó" pushed its
                 // actual "hechos" — the only history a routine has — off the card. Its list is
@@ -491,8 +501,22 @@ class EditorViewModel(
     // The clock and the draft's own id ride in because what a second rule *means* by default is
     // now a question about whether that reading could ever ring (see `silentTogether`), and a
     // random window's moments are drawn from the id: asked with the wrong one it is a coin flip.
-    fun commitTrigger(index: Int?, trigger: Trigger, resets: Boolean? = null, fence: Condition.Moving? = null) =
-        _state.update { it.commitTrigger(index, trigger, resets, fence, clock.instant(), clock.zone, draftId) }
+    fun commitTrigger(index: Int?, trigger: Trigger, resets: Boolean? = null, fence: Condition.Moving? = null, confirm: Boolean? = null) =
+        _state.update { it.commitTrigger(index, trigger, resets, confirm = confirm, fence = fence, now = clock.instant(), zone = clock.zone, draftId = draftId) }
+    fun openEvidencePicker() = _state.update { it.openEvidencePicker() }
+    fun openEvidencePlace() = _state.update { it.openEvidencePlace() }
+    fun openRoutinePicker() = _state.update { it.openRoutinePicker() }
+    fun addRoutineEvidence(routineId: String, text: String) =
+        _state.update { it.addRoutineEvidence(routineId, text, newEvidenceId()) }
+    fun removeEvidence(id: String) {
+        val list = (_state.value.draft.recurrence as? Recurrence.Since)?.evidence.orEmpty()
+        val index = list.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
+        _state.update { it.removeEvidence(id) }
+        events.trySend(EditorEvent.EvidenceRemoved(index, list[index]))
+    }
+    fun restoreEvidence(index: Int, evidence: Evidence) = _state.update { it.restoreEvidence(index, evidence) }
+    fun setEvidenceConfirm(id: String, confirm: Boolean) = _state.update { it.setEvidenceConfirm(id, confirm) }
+    fun setRuleConfirm(index: Int, confirm: Boolean) = _state.update { it.setRuleConfirm(index, confirm) }
     fun addCondition(ruleIndex: Int) = _state.update { it.addCondition(ruleIndex) }
     fun editCondition(ruleIndex: Int, conditionIndex: Int) = _state.update { it.editCondition(ruleIndex, conditionIndex) }
     fun removeCondition(ruleIndex: Int, conditionIndex: Int) {
@@ -673,3 +697,6 @@ class EditorViewModel(
             ) as T
     }
 }
+
+/** A new piece of evidence's id: short, and free of the ':' a history line is split on. */
+internal fun newEvidenceId(): String = UUID.randomUUID().toString().replace("-", "").take(12)

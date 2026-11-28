@@ -610,7 +610,7 @@
     <string name="kind_countdown_hint">In a while from now</string>
     <string name="kind_place">Place</string>
     <string name="kind_place_hint">Being somewhere, or getting there</string>
-    <string name="kind_place_routine_hint">Being there or crossing the line: asks, or counts as done</string>
+    <string name="kind_place_routine_hint">Being there or crossing the line: asks whether you\'ve done it</string>
     <string name="kind_time_of_day_routine_hint">Asks at 09:00, on the days you say</string>
     <string name="kind_weekday_routine_hint">Asks on Fridays, at weekends — the days on their own</string>
     <string name="kind_random">Random</string>
@@ -705,6 +705,10 @@
     <string name="history_reset">counted as done by a place</string>
     <string name="history_reset_leave">counted as done on leaving %1$s</string>
     <string name="history_reset_arrive">counted as done on arriving at %1$s</string>
+    <string name="history_reset_routine">counted as done by doing «%1$s»</string>
+    <string name="history_reset_evidence">counted as done by something it watches</string>
+    <string name="history_visit_routine">did «%1$s» — one of the things that count together</string>
+    <string name="history_declined">you said not to count it</string>
     <string name="history_unreset">the place\'s «done» was undone</string>
     <string name="history_visit_arrive">arrived at %1$s — one of the places that count together</string>
     <string name="history_visit_leave">left %1$s — one of the places that count together</string>
@@ -939,8 +943,12 @@
     <string name="notif_reset_title">Routine done: %1$s</string>
     <string name="notif_reset_leave">Counted as done on leaving %1$s</string>
     <string name="notif_reset_arrive">Counted as done on arriving at %1$s</string>
-    <string name="notif_reset_all">Counted as done: you went by %1$s</string>
+    <string name="notif_reset_all">Counted as done: all of them — %1$s</string>
     <string name="notif_reset_confirm">Confirm as done</string>
+    <string name="notif_reset_routine">Counted as done: you did «%1$s»</string>
+    <string name="notif_vouch_title">Count «%1$s» as done?</string>
+    <string name="notif_vouch_yes">Yes, count it</string>
+    <string name="notif_vouch_no">No</string>
     <!-- The net's mark on the words themselves: the sub-line that says which kind of card this
          is sits in the smallest type the shade has and is the first thing a narrow row drops. -->
     <string name="notif_net_prefix">ICYMI: %1$s</string>
@@ -1222,7 +1230,7 @@
     <string name="editor_net_note">If it rings and you let it go — or if its moment passes without it ringing at all — one quiet word about it %1$s later.</string>
     <string name="editor_net_too_fast">It comes back every %1$s — too often for a net, since the next ring gets there first.</string>
     <string name="editor_when_empty">Nothing rings it: it is simply kept, under its tags.</string>
-    <string name="editor_when_ask_empty">Nothing asks: it only rings when the time is up. A time of day or a place here asks whether you\'ve done it once a quarter of the time is left — and a place can count as done by itself.</string>
+    <string name="editor_when_ask_empty">Nothing asks: it only rings when the time is up. A time of day or a place here asks whether you\'ve done it once a quarter of the time is left.</string>
     <string name="editor_when_from_words">Read from the words</string>
     <string name="editor_what_empty">The moment passes in silence.</string>
     <string-array name="whats_new_0_3_0">
@@ -1425,12 +1433,31 @@
     <string name="place_role_reset">Count as done, without asking</string>
     <string name="place_role_ask_hint">A question in the shade when you cross the line, with «yes, just now» one tap away.</string>
     <string name="place_role_reset_hint">Crossing the line is the deed itself — leaving the garage is the car moving. The count starts again by itself, and a quiet notice offers to undo it.</string>
-    <string name="places_count_each">Each one</string>
+    <string name="places_count_each">Any one</string>
     <string name="places_count_all">All of them</string>
-    <string name="places_count_each_hint">Any place marked «counts as done» marks it done by itself.</string>
-    <string name="places_count_all_hint">Done once you have been through every place marked «counts as done» — each the way its row says, arriving or leaving — within:</string>
-    <string name="places_count_all_label">Places that count as done</string>
-    <string name="rule_resets">Counts as done</string>
+    <string name="places_count_each_hint">Any one of them marks it done by itself.</string>
+    <string name="places_count_all_hint">Done once every one of them has happened — each the way its row says — within:</string>
+    <string name="places_count_all_label">What marks it done</string>
+    <string name="rule_resets">Marks it done by itself</string>
+    <string name="rule_resets_confirm">Asks before marking it done</string>
+    <string name="editor_evidence_title">Marks itself done when…</string>
+    <string name="editor_evidence_empty">Nothing marks it done but you. A place you go to, or another routine you do, can mark it for you.</string>
+    <string name="editor_evidence_add">Add what marks it done</string>
+    <string name="evidence_sheet_title">What marks it done?</string>
+    <string name="evidence_kind_place">A place</string>
+    <string name="evidence_kind_place_hint">Arriving, leaving, or staying a while somewhere</string>
+    <string name="evidence_kind_routine">Another routine</string>
+    <string name="evidence_kind_routine_hint">Doing that one counts as doing this one too</string>
+    <string name="evidence_routine_sheet_title">Which routine counts too?</string>
+    <string name="evidence_routine_none">There are no other routines yet.</string>
+    <string name="evidence_routine_row">On doing «%1$s»</string>
+    <string name="evidence_trust">When it sees it</string>
+    <string name="evidence_trust_alone">Mark it done</string>
+    <string name="evidence_trust_ask">Ask me first</string>
+    <string name="evidence_trust_alone_hint">The count starts again by itself, and a quiet notice offers to undo it.</string>
+    <string name="evidence_trust_ask_hint">A notice asks «count it as done?» — one tap says yes, dated to when it happened. Unanswered, nothing changes.</string>
+    <string name="evidence_remove_named">Remove «%1$s»</string>
+    <string name="evidence_removed">Removed</string>
     <string name="place_means_inside">Being there is enough: if you are already there when everything else is due, it rings. And it rings once a round: staying there does not ring it again until you mark it done or «Comes back» starts a new round.</string>
     <string name="place_means_outside">Being away is enough: if you are already away when everything else is due, it rings. And it rings once a round: staying away does not ring it again until you mark it done or «Comes back» starts a new round.</string>
     <string name="place_means_arriving">It has to see you arrive. If you are already there, it waits until you leave and come back.</string>
@@ -1884,6 +1911,12 @@
         <item>The Sound settings can now be listened to properly: the phone\'s alarm volume is a slider right there, so a sound can be chosen at the level it will actually arrive at; «Oírlo en continuo» plays it the way a full-screen reminder does, round and round (and stops itself after half a minute); and every one of those buttons turns into «Parar» while it is playing.</item>
     </string-array>
 
+    <string-array name="whats_new_0_217_0">
+        <item>Routines have a new card: «Marks itself done when…». It gathers everything that can mark a routine done without a tap. The places marked «counts as done» move there, and «And also» is left with the questions alone. What you had works as before.</item>
+        <item>Another routine can mark this one: with «Wash the car» as evidence for «Move the car», doing the first marks the second done by itself, with the usual quiet notice and «undo». It goes one step only: what counts that way is not passed on to a third.</item>
+        <item>Each piece chooses how far to trust it: «Mark it done» or «Ask me first». With the second, a notice asks «Count it as done?». A yes is written with the time it happened. A no, or no answer, changes nothing.</item>
+        <item>A place added as evidence comes with «stay at least a while» switched on, because walking past the gym is not training. You can turn it off in the same sheet.</item>
+    </string-array>
     <string-array name="whats_new_0_216_0">
 
         <item>«I did it another day…» lets you pick any past day again. The calendar only let you confirm yesterday, the day it opens on: every other past day was greyed out. The same went for a routine\'s «when it starts» set in the past. Days ahead are now the greyed-out ones, because «when did you do it?» is never tomorrow.</item>

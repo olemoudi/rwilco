@@ -1,0 +1,107 @@
+package dev.rwilco.model
+
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/*
+ * "Se marca sola cuando…": what can vouch that a routine was done (0.217.0).
+ *
+ * A routine's rules used to do two jobs on one card: ask ("¿lo has hecho?") and, for a place
+ * marked «cuenta como hecho», count it done by itself ([TriggerRule.resets]). The second is not a
+ * moment to tell somebody something — it is evidence that the deed happened — and most deeds have
+ * no place at all: charging a keyboard, watering plants, calling somebody. So evidence is its own
+ * list, on the routine's span ([Recurrence.Since.evidence]), and the editor gives it its own card.
+ *
+ * **A place that counts as done stays a rule.** Everything that watches a place — the fences, the
+ * watch, the circles and their memory — reads [TriggerRule]s, and a place under a routine is
+ * already exactly the evidence it should be; moving it would rewrite the watch for nothing. The
+ * card shows those rules beside the evidence here, and [Voucher] is the one name for both.
+ *
+ * **Each one counts by itself or asks first** ([confirm], the owner's A2). Counting by itself is
+ * what a place always did: the "hecho" is written and a mute card offers to take it back. Asking
+ * is for a signal that is likely but not certain: a card says what was seen and a "sí" counts it,
+ * dated to the moment it was seen.
+ *
+ * Unknown kinds are skipped on read ([TolerantEvidence]), never fatal — the same promise every
+ * other list on the row makes — and every field a kind does not need is never written.
+ */
+@Serializable
+sealed interface Evidence {
+    /** Stable across edits: what a history line names it by, so a round survives a reorder. */
+    val id: String
+
+    /** True: a card asks «¿lo cuento?» before anything is written. False: counts by itself. */
+    val confirm: Boolean
+
+    /** The history's word for this kind (see [detail]); frozen, like the serial names. */
+    val kindKey: String
+
+    /** The person's own words for what this watches: a routine's text, a device's name. */
+    val label: String
+
+    /**
+     * "Hacer «lavar el coche» cuenta también": another routine's "hecho" is this one's.
+     * [text] is that routine's words as they were when this was written, for the rows and the
+     * history once the other routine is renamed or gone; the id is what is matched.
+     *
+     * **One hop.** A routine counted done by another does not pass it on to a third: a chain
+     * written by accident would mark half the list done from one tap, and nobody reading the
+     * form of the first could see it coming.
+     */
+    @OptIn(ExperimentalSerializationApi::class)
+    @Serializable
+    @SerialName("routine")
+    data class OtherRoutine(
+        override val id: String,
+        val routineId: String,
+        val text: String,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        override val confirm: Boolean = false,
+    ) : Evidence {
+        override val kindKey: String get() = KIND_ROUTINE
+        override val label: String get() = text
+    }
+
+    companion object {
+        const val KIND_ROUTINE = "routine"
+    }
+}
+
+/** The evidence list, read element by element: a kind a build has no word for is dropped, not the routine. */
+object TolerantEvidence : TolerantList<Evidence>(Evidence.serializer())
+
+/** Toggled: the other reading of [Evidence.confirm]. */
+fun Evidence.withConfirm(confirm: Boolean): Evidence = when (this) {
+    is Evidence.OtherRoutine -> copy(confirm = confirm)
+}
+
+/** The evidence a routine carries; empty for anything that is not one. */
+val Reminder.evidence: List<Evidence> get() = if (isRoutine) (recurrence as? Recurrence.Since)?.evidence.orEmpty() else emptyList()
+
+/** The routines whose evidence names [routineId]: who a "hecho" on it is passed on to. */
+fun List<Reminder>.vouchedBy(routineId: String): List<Pair<Reminder, Evidence.OtherRoutine>> =
+    mapNotNull { reminder ->
+        if (reminder.id == routineId || reminder.status != Status.ACTIVE) return@mapNotNull null
+        reminder.evidence.filterIsInstance<Evidence.OtherRoutine>().firstOrNull { it.routineId == routineId }?.let { reminder to it }
+    }
+
+/**
+ * The history's word for a piece of evidence: `ev:<id>:<kind>:<label>`. The id is what a round
+ * is matched by; the kind and the label are what the line says once the evidence is gone.
+ */
+fun Evidence.detail(): String = "$EVIDENCE_PREFIX$id:$kindKey:$label"
+
+/** A history detail read back: which evidence, of what kind, in whose words. */
+data class EvidenceWord(val id: String, val kind: String, val label: String)
+
+/** The detail's parts, or null for a detail that is not evidence (a doorway, a moment). */
+fun evidenceWordOf(detail: String?): EvidenceWord? {
+    if (detail == null || !detail.startsWith(EVIDENCE_PREFIX)) return null
+    val parts = detail.removePrefix(EVIDENCE_PREFIX).split(':', limit = 3)
+    if (parts.size < 3 || parts[0].isEmpty()) return null
+    return EvidenceWord(parts[0], parts[1], parts[2])
+}
+
+private const val EVIDENCE_PREFIX = "ev:"

@@ -53,6 +53,13 @@ enum class FiringKind {
      * Nothing changed on the routine; the line is what the round is read from (`AllPlaces.kt`).
      */
     VISITED,
+
+    /**
+     * A piece of evidence that asks first ([Evidence.confirm], [TriggerRule.confirm]) was answered
+     * «no, no lo cuentes» (0.217.0) — [FiringEvent.detail] says which. Nothing changed on the
+     * routine; the line is what tells a source that is often wrong from one that is not.
+     */
+    DECLINED,
 }
 
 data class FiringEvent(val kind: FiringKind, val at: Instant, val ruleIndex: Int? = null, val detail: String? = null)

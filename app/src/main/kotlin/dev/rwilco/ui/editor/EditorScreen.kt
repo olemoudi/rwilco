@@ -46,6 +46,8 @@ import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.PlayArrow
+import dev.rwilco.model.resetsRoutine
+import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -193,6 +195,7 @@ fun EditorScreen(
     // Where each card sits in the scrolling column, so a refusal can go to the one it is about.
     val sectionTops = remember { mutableStateMapOf<String, Int>() }
     val triggerRemovedMessage = stringResource(R.string.editor_trigger_removed)
+    val evidenceRemovedMessage = stringResource(R.string.evidence_removed)
     val conditionRemovedMessage = stringResource(R.string.editor_condition_removed)
     val deadlineRemovedMessage = stringResource(R.string.editor_deadline_removed)
     val undoLabel = stringResource(R.string.common_undo)
@@ -232,6 +235,9 @@ fun EditorScreen(
                 }
                 is EditorEvent.DeadlineCleared -> snackbar.show(deadlineRemovedMessage, undoLabel) {
                     viewModel.restoreDeadline(event.deadline)
+                }
+                is EditorEvent.EvidenceRemoved -> snackbar.show(evidenceRemovedMessage, undoLabel) {
+                    viewModel.restoreEvidence(event.index, event.evidence)
                 }
                 EditorEvent.Close -> onClose()
                 is EditorEvent.Invalid -> {
@@ -611,8 +617,8 @@ fun EditorScreen(
                         ruleMatch = state.draft.ruleMatch,
                         onRuleMatch = viewModel::setRuleMatch,
                         routine = routine,
-                        allPlacesWithin = (state.draft.recurrence as? Recurrence.Since)?.allPlacesWithinMinutes,
-                        onAllPlacesWithin = viewModel::setAllPlacesWithin,
+                        // A routine's places that count as done are on their own card, below.
+                        shown = if (routine) { rule -> !rule.resetsRoutine } else { _ -> true },
                         deadline = state.draft.deadline,
                         // Every door to a sheet puts the keyboard down first (0.93.0): the six
                         // that did not opened theirs over it.
@@ -661,6 +667,42 @@ fun EditorScreen(
                             viewModel.editCondition(ruleIndex, conditionIndex)
                         },
                         onRemoveCondition = viewModel::removeCondition,
+                    )
+                }
+                // «Se marca sola cuando…» (0.217.0): what counts a routine as done without a tap.
+                // Not on a contact, whose "hablado" is the one answer it has.
+                if (routine && !contact) EditorSection(
+                    title = stringResource(R.string.editor_evidence_title),
+                    icon = Icons.Outlined.TaskAlt,
+                    note = stringResource(R.string.editor_optional),
+                ) {
+                    EvidenceSection(
+                        rules = state.draft.rules,
+                        evidence = (state.draft.recurrence as? Recurrence.Since)?.evidence.orEmpty(),
+                        allWithin = (state.draft.recurrence as? Recurrence.Since)?.allPlacesWithinMinutes,
+                        onAllWithin = viewModel::setAllPlacesWithin,
+                        today = today,
+                        defaultTime = state.defaultTime,
+                        onAdd = {
+                            focusManager.clearFocus()
+                            viewModel.openEvidencePicker()
+                        },
+                        onEditRule = { index ->
+                            focusManager.clearFocus()
+                            viewModel.editTrigger(index)
+                        },
+                        onRemoveRule = viewModel::removeTrigger,
+                        onAddCondition = { ruleIndex ->
+                            focusManager.clearFocus()
+                            viewModel.addCondition(ruleIndex)
+                        },
+                        onEditCondition = { ruleIndex, conditionIndex ->
+                            focusManager.clearFocus()
+                            viewModel.editCondition(ruleIndex, conditionIndex)
+                        },
+                        onRemoveCondition = viewModel::removeCondition,
+                        onEvidenceConfirm = viewModel::setEvidenceConfirm,
+                        onRemoveEvidence = viewModel::removeEvidence,
                     )
                 }
                 if (!creatingContact) EditorSection(
@@ -821,6 +863,16 @@ fun EditorScreen(
 
         when (val sheet = state.sheet) {
             EditorSheet.None -> Unit
+            EditorSheet.PickEvidence -> EvidenceKindSheet(
+                onPlace = viewModel::openEvidencePlace,
+                onRoutine = viewModel::openRoutinePicker,
+                onDismiss = viewModel::closeSheet,
+            )
+            EditorSheet.PickRoutine -> RoutinePickerSheet(
+                routines = state.otherRoutines,
+                onPick = { viewModel.addRoutineEvidence(it.id, it.text) },
+                onDismiss = viewModel::closeSheet,
+            )
             EditorSheet.PickKind -> TriggerKindSheet(
                 // A routine's three, always in the same order and with no favourite leading
                 // them: a favourite is a shortcut through eight rows, and there are three.
@@ -933,18 +985,20 @@ fun EditorScreen(
                         onDismiss = viewModel::closeSheet,
                         savedPlaces = state.savedPlaces,
                         onKeepPlace = viewModel::keepPlace,
-                        initialResets = sheet.index?.let { state.draft.rules.getOrNull(it)?.resets } ?: true,
-                        pickRole = routine,
+                        vouching = routine && sheet.vouches,
+                        initialConfirm = sheet.index?.let { state.draft.rules.getOrNull(it)?.confirm } ?: false,
                         // The fence the rule already carries, so re-opening the place offers back
                         // the speed that was chosen rather than an empty switch.
                         initialSpeed = sheet.index?.let { index ->
                             state.draft.rules.getOrNull(index)?.conditions?.filterIsInstance<dev.rwilco.model.Condition.Moving>()?.firstOrNull()
                         },
                         // One door now, routine or not: the sheet hands back the place with
-                        // whatever it decided beside it, and `resets` is simply ignored where
-                        // nothing asked for a role.
-                        onConfirmRule = { place, fence, resets ->
-                            viewModel.commitTrigger(sheet.index, place, resets.takeIf { routine }, fence)
+                        // whatever it decided beside it. Which card it was opened from is what
+                        // makes a routine's place vouch or ask (0.217.0); `confirm` only means
+                        // anything for one that vouches.
+                        onConfirmRule = { place, fence, confirm ->
+                            val vouches = routine && sheet.vouches
+                            viewModel.commitTrigger(sheet.index, place, vouches.takeIf { routine }, fence, confirm.takeIf { vouches })
                         },
                     )
                 }

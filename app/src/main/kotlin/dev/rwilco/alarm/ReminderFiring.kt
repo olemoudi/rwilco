@@ -2,6 +2,7 @@ package dev.rwilco.alarm
 
 import android.content.Context
 import android.util.Log
+import dev.rwilco.R
 import dev.rwilco.model.FiringKind
 import dev.rwilco.data.ReminderEntity
 import dev.rwilco.data.ReminderRepository
@@ -92,10 +93,16 @@ import dev.rwilco.model.snoozeTerms
 import dev.rwilco.model.until
 import dev.rwilco.model.PLACE_ECHO
 import dev.rwilco.model.allPlacesWindow
-import dev.rwilco.model.completesPlaces
 import dev.rwilco.model.doorDetail
-import dev.rwilco.model.placesVisited
-import dev.rwilco.model.vouchingRules
+import dev.rwilco.model.vouchedBy
+import dev.rwilco.model.evidenceWordOf
+import dev.rwilco.model.detail
+import dev.rwilco.model.Evidence
+import dev.rwilco.model.evidence
+import dev.rwilco.model.completesRound
+import dev.rwilco.model.vouchersVisited
+import dev.rwilco.model.vouchers
+import dev.rwilco.model.Voucher
 import dev.rwilco.model.asks
 import dev.rwilco.model.awakeAt
 import dev.rwilco.model.isRoutine
@@ -613,6 +620,8 @@ class ReminderFiring(
         // minute (0.129.0; the alert screen gave it up in 0.162.0). Home and the routines list
         // answer for themselves.
         if (notice) AlertNotifications.doneNotice(context, reminder, row)
+        // A routine's "hecho" is evidence for the routines that name it (0.217.0, B6). A skip is not a deed.
+        if (reminder.isRoutine && !skip) passOn(id, now, now, settings)
         scheduler.rearmAll()
         line
     }
@@ -677,6 +686,7 @@ class ReminderFiring(
         AlertNotifications.cancel(context, reminder.id)
         repository.save(reminder.doneEarlier(at, now))
         val line = repository.record(reminder.id, FiringKind.DEALT, at, detail = detail)
+        if (reminder.isRoutine) passOn(reminder.id, at, now, settings())
         scheduler.rearmAll()
         return line
     }
@@ -908,63 +918,197 @@ class ReminderFiring(
      * because a thing the app did on its own has to be visible and reversible. Dropped inside
      * the quiet after a "hecho" (a second leaving twenty minutes after the first says nothing
      * new), a moment after another reset, and when the rule's own fences do not hold now.
+     * What is not the place's own — the quiet, the round, asking first — is [vouchLocked]'s,
+     * which every other kind of evidence goes through too (0.217.0).
      */
     suspend fun resetBy(id: String, ruleIndex: Int): Long? = lock.withLock {
         val reminder = repository.get(id) ?: return@withLock Diag.note(TAG_DIAG, "r=${short(id)} gone").let { null }
-        var line: Long? = null
         val now = clock.instant()
         val settings = settings()
         val rule = reminder.rules.getOrNull(ruleIndex)
         val place = rule?.trigger as? Trigger.Location
-        fun dropped(why: String) {
+        fun dropped(why: String): Long? {
             Log.i(TAG, "$id: reset dropped: $why")
             Diag.note(TAG_DIAG, "r=${short(id)} reset dropped: $why (rule $ruleIndex)")
+            return null
         }
-        when {
+        val line = when {
             !reminder.isRoutine || rule == null || place == null || !rule.resetsRoutine -> dropped("this place does not count as done")
-            reminder.status != Status.ACTIVE -> dropped("paused")
-            reminder.promptQuietUntil(clock.zone, settings.dayStart)?.let { now < it } == true -> dropped("just done")
-            reminder.lastDealtAt?.let { Duration.between(it, now) < PLACE_ECHO } == true -> dropped("reset a moment ago")
             // A speed nothing can vouch for stops a reset, where it would let a question
             // through: this is the app acting on its own, and a count restarted for nothing
             // says nothing for three weeks. See [Condition.Moving].
             rule.conditions.speedUnvouched(now, placeWatch.read().lastFix) -> dropped("nothing could vouch for the speed")
             else -> {
                 val failed = firstFailing(rule.conditions, askAll = true, now, moment = now)
-                // A round of places that only counts together (0.216.0, `AllPlaces.kt`): the
-                // history is what the round is read from, so it is only read when there is one.
-                val history = if (failed == null && reminder.allPlacesWindow != null) repository.history(id) else emptyList()
                 if (failed != null) {
                     dropped("the rule wants ${failed.said(placeWatch.read())}")
-                } else if (history.any { it.kind == FiringKind.VISITED && it.ruleIndex == ruleIndex && Duration.between(it.at, now) in Duration.ZERO..PLACE_ECHO }) {
-                    // The fence and the watch both report the same crossing, minutes apart.
-                    dropped("visited a moment ago")
-                } else if (!reminder.completesPlaces(ruleIndex, history, now)) {
-                    // One place of the round, and not the last: written down, and nothing else.
-                    // The routine is not done, so nothing in the shade says it is.
-                    val visited = reminder.placesVisited(history, now) + ruleIndex
-                    Log.i(TAG, "$id: ${place.label} visited, ${visited.size} of ${reminder.vouchingRules.size} (rule $ruleIndex)")
-                    Diag.note(TAG_DIAG, "r=${short(id)} VISITED ${visited.size}/${reminder.vouchingRules.size} (rule $ruleIndex)")
-                    repository.record(id, FiringKind.VISITED, now, ruleIndex, detail = place.doorDetail())
                 } else {
-                    Log.i(TAG, "$id counted as done at ${place.label} (rule $ruleIndex)")
-                    Diag.note(TAG_DIAG, "r=${short(id)} RESET by ${place.label} (rule $ruleIndex)")
-                    repeater.cancel(id)
-                    AlertNotifications.cancel(context, id)
-                    val previous = reminder.lastDealtAt
-                    // What dismiss writes for a routine: a routine is never finished by doing
-                    // it, spends nothing ahead, and has no round to bound.
-                    repository.dealtWith(id, now, Status.ACTIVE, reminder.dealtThrough, null)
-                    line = repository.record(id, FiringKind.RESET, now, ruleIndex, detail = place.doorDetail())
-                    // The round's places by name, when it took more than one to count.
-                    val round = reminder.vouchingRules.takeIf { reminder.allPlacesWindow != null }
-                        ?.mapNotNull { (reminder.rules[it].trigger as? Trigger.Location)?.label }
-                    AlertNotifications.resetNotice(context, reminder, place, previous, line, round)
+                    val seen = Seen(Voucher.Place(ruleIndex), place.doorDetail(), rule.confirm, AlertNotifications.placeWords(context, place))
+                    vouchLocked(reminder, seen, at = now, now = now, settings = settings)
                 }
             }
         }
         scheduler.rearmAll()
         line
+    }
+
+    /**
+     * A piece of evidence that is not a place saw the deed ([Evidence], 0.217.0): seen at [at],
+     * which may be in the past — a source read after the fact dates the "hecho" to when it
+     * happened, as "lo hice otro día" does.
+     */
+    suspend fun vouchBy(id: String, evidenceId: String, at: Instant): Long? = lock.withLock {
+        val reminder = repository.get(id) ?: return@withLock null
+        val evidence = reminder.evidence.firstOrNull { it.id == evidenceId } ?: run {
+            Diag.note(TAG_DIAG, "r=${short(id)} vouch dropped: no evidence $evidenceId")
+            return@withLock null
+        }
+        val now = clock.instant()
+        val seen = Seen(Voucher.Source(evidence.id), evidence.detail(), evidence.confirm, AlertNotifications.evidenceWords(context, evidence))
+        val line = vouchLocked(reminder, seen, at = minOf(at, now), now = now, settings = settings())
+        scheduler.rearmAll()
+        line
+    }
+
+    /** What a voucher saw: which one, its history word, whether it asks first, and the shade's words for it. */
+    private data class Seen(val voucher: Voucher, val detail: String, val confirm: Boolean, val said: String)
+
+    /**
+     * Under the lock: a routine counted as done by [seen] at [at], or asked about first, or — in a
+     * round that only counts together — only written down. The gates every voucher shares:
+     * active, not inside the quiet after a "hecho", not already done since, not an echo of the
+     * same voucher a moment ago. Returns the history line of a reset it wrote.
+     */
+    private suspend fun vouchLocked(reminder: Reminder, seen: Seen, at: Instant, now: Instant, settings: AppSettings): Long? {
+        val id = reminder.id
+        val tag = when (val voucher = seen.voucher) {
+            is Voucher.Place -> "rule ${voucher.ruleIndex}"
+            is Voucher.Source -> "evidence ${voucher.evidenceId}"
+        }
+        fun dropped(why: String): Long? {
+            Log.i(TAG, "$id: reset dropped: $why")
+            Diag.note(TAG_DIAG, "r=${short(id)} reset dropped: $why ($tag)")
+            return null
+        }
+        if (!reminder.isRoutine) return dropped("not a routine")
+        if (reminder.status != Status.ACTIVE) return dropped("paused")
+        if (reminder.promptQuietUntil(clock.zone, settings.dayStart)?.let { at < it } == true) return dropped("just done")
+        if (reminder.lastDealtAt?.let { it >= at } == true) return dropped("done since")
+        if (reminder.lastDealtAt?.let { Duration.between(it, at) < PLACE_ECHO } == true) return dropped("reset a moment ago")
+        val ruleIndex = (seen.voucher as? Voucher.Place)?.ruleIndex
+        // A round that only counts together (0.216.0, `AllPlaces.kt`): the history is what the
+        // round is read from, so it is only read when there is one.
+        val history = if (reminder.allPlacesWindow != null) repository.history(id) else emptyList()
+        if (history.any { it.kind == FiringKind.VISITED && it.ruleIndex == ruleIndex && it.detail == seen.detail && Duration.between(it.at, at) in Duration.ZERO..PLACE_ECHO }) {
+            // The fence and the watch both report the same crossing, minutes apart.
+            return dropped("visited a moment ago")
+        }
+        if (!reminder.completesRound(seen.voucher, history, at)) {
+            // One piece of the round, and not the last: written down, and nothing else. The
+            // routine is not done, so nothing in the shade says it is.
+            val visited = reminder.vouchersVisited(history, at) + seen.voucher
+            Log.i(TAG, "$id: visited, ${visited.size} of ${reminder.vouchers.size} ($tag)")
+            Diag.note(TAG_DIAG, "r=${short(id)} VISITED ${visited.size}/${reminder.vouchers.size} ($tag)")
+            repository.record(id, FiringKind.VISITED, at, ruleIndex, detail = seen.detail)
+            return null
+        }
+        // The round's pieces by name, when it took more than one to count.
+        val round = reminder.vouchers.takeIf { reminder.allPlacesWindow != null }?.mapNotNull { voucherName(reminder, it) }
+        if (seen.confirm) {
+            // Asks first (A2): nothing is written until somebody says yes, and then it is dated to
+            // the moment it was seen ([confirmVouch]).
+            Diag.note(TAG_DIAG, "r=${short(id)} VOUCH asked ($tag)")
+            AlertNotifications.confirmEvidence(
+                context = context,
+                reminder = reminder,
+                said = if (round.isNullOrEmpty()) seen.said else context.getString(R.string.notif_reset_all, round.joinToString(", ")),
+                detail = seen.detail,
+                ruleIndex = ruleIndex,
+                at = at,
+                awake = settings.dayShape.awakeAt(now, clock.zone),
+            )
+            return null
+        }
+        Log.i(TAG, "$id counted as done ($tag)")
+        Diag.note(TAG_DIAG, "r=${short(id)} RESET ($tag)${if (at < now) " dated $at" else ""}")
+        val previous = reminder.lastDealtAt
+        val line = writeReset(reminder, at, now, ruleIndex, seen.detail)
+        val said = if (round.isNullOrEmpty()) seen.said else context.getString(R.string.notif_reset_all, round.joinToString(", "))
+        AlertNotifications.resetNotice(context, reminder, said, previous, line)
+        if (seen.voucher.passesOn(reminder)) passOn(id, at, now, settings)
+        return line
+    }
+
+    /** The write a reset is: "hecho" at [at] (now, or dated back) and its RESET line. */
+    private suspend fun writeReset(reminder: Reminder, at: Instant, now: Instant, ruleIndex: Int?, detail: String): Long? {
+        repeater.cancel(reminder.id)
+        AlertNotifications.cancel(context, reminder.id)
+        // What dismiss writes for a routine: a routine is never finished by doing it, spends
+        // nothing ahead, and has no round to bound. Dated back, the whole row, as "lo hice otro
+        // día" writes it ([Reminder.doneEarlier]).
+        if (at < now) repository.save(reminder.doneEarlier(at, now))
+        else repository.dealtWith(reminder.id, now, Status.ACTIVE, reminder.dealtThrough, null)
+        return repository.record(reminder.id, FiringKind.RESET, at, ruleIndex, detail = detail)
+    }
+
+    /** A voucher's name in a round's word: the place's, or the evidence's own words. */
+    private fun voucherName(reminder: Reminder, voucher: Voucher): String? = when (voucher) {
+        is Voucher.Place -> (reminder.rules.getOrNull(voucher.ruleIndex)?.trigger as? Trigger.Location)?.label
+        is Voucher.Source -> reminder.evidence.firstOrNull { it.id == voucher.evidenceId }?.label
+    }
+
+    /**
+     * A routine done is evidence for the routines that name it ([Evidence.OtherRoutine], B6) —
+     * **one hop**: what another routine counted is not passed on again.
+     */
+    private fun Voucher.passesOn(reminder: Reminder): Boolean =
+        this !is Voucher.Source || reminder.evidence.firstOrNull { it.id == evidenceId } !is Evidence.OtherRoutine
+
+    /** Under the lock: [doneId]'s "hecho" at [at], handed to every routine whose evidence names it. */
+    private suspend fun passOn(doneId: String, at: Instant, now: Instant, settings: AppSettings) {
+        val dependents = repository.allNow().vouchedBy(doneId)
+        for ((dependent, evidence) in dependents) {
+            Diag.note(TAG_DIAG, "r=${short(dependent.id)} vouched by r=${short(doneId)}")
+            val seen = Seen(Voucher.Source(evidence.id), evidence.detail(), evidence.confirm, AlertNotifications.evidenceWords(context, evidence))
+            vouchLocked(dependent, seen, at, now, settings)
+        }
+    }
+
+    /**
+     * «Sí, cuéntalo» on a card that asked first: the reset, dated to the moment it was seen.
+     * Refused when the routine was done since — by hand, or by something else that vouched.
+     */
+    suspend fun confirmVouch(id: String, detail: String, ruleIndex: Int?, at: Instant): Long? = lock.withLock {
+        AlertNotifications.cancelEvidence(context, id)
+        val reminder = repository.get(id) ?: return@withLock null
+        val now = clock.instant()
+        val settings = settings()
+        when {
+            !reminder.isRoutine || reminder.status != Status.ACTIVE -> {
+                Diag.note(TAG_DIAG, "r=${short(id)} vouch yes dropped: ${reminder.status}")
+                null
+            }
+            reminder.lastDealtAt?.let { it >= at } == true -> {
+                Diag.note(TAG_DIAG, "r=${short(id)} vouch yes dropped: done since")
+                null
+            }
+            else -> {
+                Diag.note(TAG_DIAG, "r=${short(id)} RESET confirmed${if (at < now) " dated $at" else ""}")
+                val line = writeReset(reminder, minOf(at, now), now, ruleIndex, detail)
+                val voucher = if (ruleIndex != null) Voucher.Place(ruleIndex) else evidenceWordOf(detail)?.let { Voucher.Source(it.id) }
+                if (voucher?.passesOn(reminder) != false) passOn(id, minOf(at, now), now, settings)
+                scheduler.rearmAll()
+                line
+            }
+        }
+    }
+
+    /** «No» on a card that asked first: nothing changes, and the answer is written down (E3 reads it). */
+    suspend fun declineVouch(id: String, detail: String, ruleIndex: Int?) = lock.withLock {
+        AlertNotifications.cancelEvidence(context, id)
+        if (repository.get(id) == null) return@withLock
+        Diag.note(TAG_DIAG, "r=${short(id)} vouch declined")
+        repository.record(id, FiringKind.DECLINED, clock.instant(), ruleIndex, detail = detail)
     }
 
     /**

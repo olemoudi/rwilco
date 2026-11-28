@@ -82,6 +82,13 @@ class AlertActionReceiver : BroadcastReceiver() {
                         // card itself, so that saying yes to the app's own word is a button and
                         // not a swipe next to the one button that would undo it.
                         ACTION_CONFIRM_RESET -> AlertNotifications.cancelReset(context, id)
+                        // «Sí, cuéntalo» / «No» on evidence that asked first (0.217.0).
+                        ACTION_CONFIRM_EVIDENCE -> intent.getStringExtra(EXTRA_DETAIL)?.let { detail ->
+                            app.firing.confirmVouch(id, detail, intent.getIntExtra(EXTRA_RULE, -1).takeIf { it >= 0 }, Instant.ofEpochMilli(intent.getLongExtra(EXTRA_AT, 0L)))
+                        }
+                        ACTION_DECLINE_EVIDENCE -> intent.getStringExtra(EXTRA_DETAIL)?.let { detail ->
+                            app.firing.declineVouch(id, detail, intent.getIntExtra(EXTRA_RULE, -1).takeIf { it >= 0 })
+                        }
                         // A ring's card swiped away. Not an answer, and it never was; written
                         // down so a diagnostic report can say why "desde el hecho" counted on.
                         ACTION_SWIPED -> app.firing.swiped(id)
@@ -115,11 +122,18 @@ class AlertActionReceiver : BroadcastReceiver() {
         const val ACTION_CONFIRM_RESET = "dev.rwilco.alert.CONFIRM_RESET"
         /** "Deshacer" on a "hecho"; [EXTRA_ROW] is the row as it stood the moment before it. */
         const val ACTION_UNDO_DONE = "dev.rwilco.alert.UNDO_DONE"
+        /** «Sí, cuéntalo» on evidence that asks first; [EXTRA_DETAIL], [EXTRA_RULE] and [EXTRA_AT] say what was seen. */
+        const val ACTION_CONFIRM_EVIDENCE = "dev.rwilco.alert.CONFIRM_EVIDENCE"
+        /** «No» on that same card. */
+        const val ACTION_DECLINE_EVIDENCE = "dev.rwilco.alert.DECLINE_EVIDENCE"
         /** A ring's card swiped out of the shade: its delete intent, which answers nothing. */
         const val ACTION_SWIPED = "dev.rwilco.alert.SWIPED"
         const val EXTRA_SNOOZE = "snooze"
         const val EXTRA_PREVIOUS = "previous"
         const val EXTRA_LINE = "line"
+        const val EXTRA_DETAIL = "detail"
+        const val EXTRA_RULE = "rule"
+        const val EXTRA_AT = "at"
         const val EXTRA_ROW = "row"
         private const val BUDGET_MS = 9_000L
     }

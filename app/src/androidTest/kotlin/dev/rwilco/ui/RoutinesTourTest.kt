@@ -14,6 +14,7 @@ import android.view.inputmethod.InputMethodManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
@@ -31,6 +32,7 @@ import dev.rwilco.R
 import dev.rwilco.RwilcoApplication
 import dev.rwilco.model.Action
 import dev.rwilco.model.Recurrence
+import dev.rwilco.model.Evidence
 import dev.rwilco.model.Presence
 import dev.rwilco.model.RecurrenceUnit
 import dev.rwilco.model.Reminder
@@ -402,10 +404,63 @@ class RoutinesTourTest {
         rule.onNodeWithText(s(R.string.places_count_all)).performScrollTo().performClick()
         rule.waitUntilShown(s(R.string.places_count_all_hint))
         shot("routines-editor-all-places")
-        rule.onNodeWithText(s(R.string.countdown_hours, 4)).performScrollTo().performClick()
+        // The chips sit low on the card since 0.217.0 (it is «Se marca sola cuando…» now): scrolled
+        // only into the viewport they would be under the sentence and "Guardar", which float over
+        // the form, so the card below is brought up first.
+        rule.onNodeWithText(s(R.string.editor_period_title), ignoreCase = true, useUnmergedTree = true).performScrollTo()
+        rule.onNodeWithText(s(R.string.countdown_hours, 4)).performClick()
         rule.onNodeWithText(s(R.string.common_save), useUnmergedTree = true).performClick()
         rule.waitUntil(timeoutMillis = 10_000) {
             (runBlocking { app.repository.get(shop) }?.recurrence as? Recurrence.Since)?.allPlacesWithinMinutes == 240
+        }
+    }
+
+    /**
+     * «Se marca sola cuando…» (0.217.0): another routine added as evidence from its own card,
+     * asked to ask first, and saved that way; the place that counts as done sits on the same card,
+     * not under «Y además».
+     */
+    @Test
+    fun anotherRoutineCanMarkThisOneDone() {
+        rule.waitUntil(timeoutMillis = 10_000) { rule.activity.resources.configuration.locales[0].language == "es" }
+        val car = UUID.randomUUID().toString()
+        val wash = UUID.randomUUID().toString()
+        val now = app.clock.instant()
+        runBlocking {
+            for ((rid, text) in listOf(car to "Sacar la moto", wash to "Lavar la moto")) {
+                app.repository.save(
+                    Reminder(
+                        id = rid,
+                        text = text,
+                        rules = if (rid == car) listOf(TriggerRule(Trigger.Location(40.4170, -3.7036, 80, Presence.OUTSIDE, "Trastero", onCrossing = true), resets = true)) else emptyList(),
+                        recurrence = Recurrence.Since(21, RecurrenceUnit.DAYS),
+                        actions = setOf(Action.NOTIFICATION, Action.VIBRATE),
+                        createdAt = now,
+                        updatedAt = now,
+                    ),
+                )
+            }
+        }
+        rule.waitUntil(timeoutMillis = 10_000) {
+            rule.onAllNodesWithContentDescription(s(R.string.home_routines_open), substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithContentDescription(s(R.string.home_routines_open), substring = true).performClick()
+        rule.waitUntilShown(s(R.string.routines_title))
+        rule.onNodeWithContentDescription(s(R.string.card_edit, "Sacar la moto")).performScrollTo().performClick()
+        rule.waitUntilShown(s(R.string.editor_evidence_title))
+        rule.onNodeWithText(s(R.string.rule_resets), useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(s(R.string.editor_evidence_add)).performScrollTo().performClick()
+        rule.waitUntilShown(s(R.string.evidence_sheet_title))
+        rule.onNodeWithText(s(R.string.evidence_kind_routine)).performClick()
+        rule.waitUntilShown(s(R.string.evidence_routine_sheet_title))
+        rule.onNodeWithText("Lavar la moto").performClick()
+        rule.waitUntilShown(s(R.string.evidence_routine_row, "Lavar la moto"))
+        rule.onNodeWithText(s(R.string.evidence_trust_ask)).performScrollTo().performClick()
+        shot("routines-editor-evidence")
+        rule.onNodeWithText(s(R.string.common_save), useUnmergedTree = true).performClick()
+        rule.waitUntil(timeoutMillis = 10_000) {
+            val evidence = (runBlocking { app.repository.get(car) }?.recurrence as? Recurrence.Since)?.evidence.orEmpty()
+            evidence.singleOrNull()?.let { it is Evidence.OtherRoutine && it.routineId == wash && it.confirm } == true
         }
     }
 

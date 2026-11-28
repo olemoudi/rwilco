@@ -241,7 +241,7 @@ class UndoAndNetNotificationTest {
         // 0.131.0: the app counted this one done on its own, so the card is a question. Agreeing
         // with it used to be a swipe — the same gesture as ignoring it — next to the one button
         // that would take it back. Now "confirmar" comes first and "deshacer" after it.
-        AlertNotifications.resetNotice(context, car, garage, previous = Instant.now().minus(Duration.ofDays(21)))
+        AlertNotifications.resetNotice(context, car, AlertNotifications.placeWords(context, garage), previous = Instant.now().minus(Duration.ofDays(21)))
         Thread.sleep(600)
         val card = cardsOn(AlertNotifications.CHANNEL_NET).single().notification
         assertEquals(context.getString(R.string.notif_reset_title, car.text), card.title())
@@ -263,7 +263,7 @@ class UndoAndNetNotificationTest {
             app.repository.dealtWith(car.id, counted, Status.ACTIVE, null, null)
         }
         try {
-            AlertNotifications.resetNotice(context, car, garage, previous)
+            AlertNotifications.resetNotice(context, car, AlertNotifications.placeWords(context, garage), previous)
             val about = { cardsOn(AlertNotifications.CHANNEL_NET).map { it.notification }.filter { car.text in it.title() } }
             waitFor("no reset card came") { about().isNotEmpty() }
             context.sendBroadcast(

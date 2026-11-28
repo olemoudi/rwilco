@@ -26,6 +26,9 @@ import dev.rwilco.model.MAX_PRESET_NAME
 import dev.rwilco.model.MAX_TEXT_LENGTH
 import dev.rwilco.model.Preset
 import dev.rwilco.model.Recurrence
+import dev.rwilco.model.resetsRoutine
+import dev.rwilco.model.withConfirm
+import dev.rwilco.model.Evidence
 import dev.rwilco.model.countsFromRinging
 import dev.rwilco.model.ROUTINE_KINDS
 import dev.rwilco.model.SafetyNetSettings
@@ -196,13 +199,26 @@ fun Draft.toReminder(
     expiresAt = expiresAt,
 )
 
+/** A routine another one can count as: its id and its words. */
+data class RoutineChoice(val id: String, val text: String)
+
 /** What is open on top of the editor. State, not navigation: it must survive rotation. */
 sealed interface EditorSheet {
     data object None : EditorSheet
     data object PickKind : EditorSheet
 
-    /** Configuring a trigger; [index] is null when adding, otherwise the row being edited. */
-    data class Configure(val kind: TriggerKind, val index: Int?, val initial: Trigger?) : EditorSheet
+    /**
+     * Configuring a trigger; [index] is null when adding, otherwise the row being edited.
+     * [vouches] is a routine's place that counts as done (0.217.0): added from «Se marca sola
+     * cuando…», or a rule with [TriggerRule.resets] being edited.
+     */
+    data class Configure(val kind: TriggerKind, val index: Int?, val initial: Trigger?, val vouches: Boolean = false) : EditorSheet
+
+    /** What kind of evidence to add to a routine (0.217.0). */
+    data object PickEvidence : EditorSheet
+
+    /** Which other routine counts as this one ([dev.rwilco.model.Evidence.OtherRoutine]). */
+    data object PickRoutine : EditorSheet
 
     /** A restriction on the rule at [ruleIndex]; [conditionIndex] is null when adding one. */
     data class ConfigureCondition(val ruleIndex: Int, val conditionIndex: Int?, val initial: Condition?) : EditorSheet
@@ -273,6 +289,8 @@ data class EditorUiState(
     val understood: Understood? = null,
     /** The places kept by name in Settings, offered whole in the place sheet. */
     val savedPlaces: List<SavedPlace> = emptyList(),
+    /** The other routines, for "hacer otra rutina cuenta también" (0.217.0). */
+    val otherRoutines: List<RoutineChoice> = emptyList(),
     /** What has happened to this reminder, newest first; empty for a new one or a preset. */
     val history: List<FiringEvent> = emptyList(),
     /**
@@ -803,9 +821,47 @@ fun EditorUiState.pickKind(kind: TriggerKind): EditorUiState =
     copy(sheet = EditorSheet.Configure(kind, index = null, initial = null))
 
 fun EditorUiState.editTrigger(index: Int): EditorUiState {
-    val trigger = draft.rules.getOrNull(index)?.trigger ?: return this
-    return copy(sheet = EditorSheet.Configure(trigger.kind, index, trigger))
+    val rule = draft.rules.getOrNull(index) ?: return this
+    return copy(sheet = EditorSheet.Configure(rule.trigger.kind, index, rule.trigger, vouches = rule.resetsRoutine))
 }
+
+/** «Añadir» on «Se marca sola cuando…»: what kind of evidence. */
+fun EditorUiState.openEvidencePicker(): EditorUiState = copy(sheet = EditorSheet.PickEvidence)
+
+/** A place that counts as done, being added: the place sheet, as evidence. */
+fun EditorUiState.openEvidencePlace(): EditorUiState = copy(sheet = EditorSheet.Configure(TriggerKind.PLACE, index = null, initial = null, vouches = true))
+
+fun EditorUiState.openRoutinePicker(): EditorUiState = copy(sheet = EditorSheet.PickRoutine)
+
+/** The routine's evidence as it stands, rewritten by [change]; anything that is not a routine is left alone. */
+private fun EditorUiState.withEvidence(change: (List<Evidence>) -> List<Evidence>): EditorUiState {
+    val since = draft.recurrence as? Recurrence.Since ?: return this
+    return copy(draft = draft.copy(recurrence = since.copy(evidence = change(since.evidence))))
+}
+
+/**
+ * "Hacer «[text]» cuenta también": another routine as evidence, counting by itself. Naming the
+ * same routine twice keeps the one already there. Closes the sheet.
+ */
+fun EditorUiState.addRoutineEvidence(routineId: String, text: String, newId: String): EditorUiState =
+    withEvidence { list ->
+        if (list.any { it is Evidence.OtherRoutine && it.routineId == routineId }) list
+        else list + Evidence.OtherRoutine(id = newId, routineId = routineId, text = text)
+    }.copy(sheet = EditorSheet.None)
+
+fun EditorUiState.removeEvidence(id: String): EditorUiState = withEvidence { list -> list.filterNot { it.id == id } }
+
+/** A removed piece of evidence, back where it was. */
+fun EditorUiState.restoreEvidence(index: Int, evidence: Evidence): EditorUiState =
+    withEvidence { list -> list.toMutableList().apply { add(index.coerceIn(0, size), evidence) } }
+
+/** Count by itself, or ask first ([Evidence.confirm]). */
+fun EditorUiState.setEvidenceConfirm(id: String, confirm: Boolean): EditorUiState =
+    withEvidence { list -> list.map { if (it.id == id) it.withConfirm(confirm) else it } }
+
+/** The same for a place that counts as done ([TriggerRule.confirm]). */
+fun EditorUiState.setRuleConfirm(index: Int, confirm: Boolean): EditorUiState =
+    copy(draft = draft.copy(rules = draft.rules.mapIndexed { i, rule -> if (i == index && rule.resetsRoutine) rule.copy(confirm = confirm) else rule }))
 
 fun EditorUiState.removeTrigger(index: Int): EditorUiState {
     val rules = draft.rules.filterIndexed { i, _ -> i != index }
@@ -840,6 +896,8 @@ fun EditorUiState.commitTrigger(
     index: Int?,
     trigger: Trigger,
     resets: Boolean? = null,
+    /** Under [resets], whether it asks first ([TriggerRule.confirm]); null leaves the rule's own answer. */
+    confirm: Boolean? = null,
     /**
      * The speed fence the place sheet set, or null for none. **Replaces** whatever [Condition.Moving]
      * the rule already carried rather than joining it: the sheet opened showing that one, so what
@@ -866,10 +924,16 @@ fun EditorUiState.commitTrigger(
     // null leaves the rule's own answer, and a rule that is not a place has none.
     val rules = if (!adding) {
         draft.rules.mapIndexed { i, rule ->
-            if (i == index) rule.copy(trigger = trigger, conditions = rule.conditions.withFence(), resets = resets ?: rule.resets) else rule
+            if (i == index) {
+                val vouches = resets ?: rule.resets
+                rule.copy(trigger = trigger, conditions = rule.conditions.withFence(), resets = vouches, confirm = vouches && (confirm ?: rule.confirm))
+            } else {
+                rule
+            }
         }
     } else {
-        draft.rules + TriggerRule(trigger, conditions = if (asked) listOfNotNull(fence) else emptyList(), resets = resets ?: false)
+        val vouches = resets ?: false
+        draft.rules + TriggerRule(trigger, conditions = if (asked) listOfNotNull(fence) else emptyList(), resets = vouches, confirm = vouches && (confirm ?: false))
     }
     // **An edit that turns a moment into a state, or back, asks the question again** (2026-11-04):
     // "al llegar a casa" beside "a las 19:00" was two moments and so "cualquiera"; made "mientras

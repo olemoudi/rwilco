@@ -131,6 +131,16 @@ sealed interface Recurrence {
          */
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val allPlacesWithinMinutes: Int? = null,
+        /**
+         * What else can vouch for the deed besides a place (0.217.0, `Evidence.kt`): another
+         * routine, a device, an app. Read element by element, so a kind a build has no word for
+         * is dropped rather than the span. Never written while empty, for the same reason as
+         * [startsAt]. Since 0.217.0 [allPlacesWithinMinutes] bounds these too: "todas" is every
+         * place that counts as done *and* every piece of evidence.
+         */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = TolerantEvidence::class)
+        val evidence: List<Evidence> = emptyList(),
     ) : Recurrence
 
     /**
@@ -291,8 +301,8 @@ val Recurrence.landsOnAnHour: Boolean
  */
 fun Recurrence.withSpanOf(other: Recurrence): Recurrence = when {
     this is Recurrence.After && other is Recurrence.After -> other.copy(from = from, hour = hour, landing = landing)
-    this is Recurrence.Since && other is Recurrence.After -> Recurrence.Since(other.amount, other.unit, hour, startsAt, allPlacesWithinMinutes)
-    this is Recurrence.Since && other is Recurrence.Since -> other.copy(hour = hour, startsAt = startsAt, allPlacesWithinMinutes = allPlacesWithinMinutes)
+    this is Recurrence.Since && other is Recurrence.After -> Recurrence.Since(other.amount, other.unit, hour, startsAt, allPlacesWithinMinutes, evidence)
+    this is Recurrence.Since && other is Recurrence.Since -> other.copy(hour = hour, startsAt = startsAt, allPlacesWithinMinutes = allPlacesWithinMinutes, evidence = evidence)
     else -> other
 }
 

@@ -24,6 +24,13 @@ data class TriggerRule(
     val conditions: List<Condition> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val resets: Boolean = false,
+    /**
+     * Under [resets]: ask «¿lo cuento?» before counting it done, rather than counting it and
+     * offering an undo (0.217.0, `Evidence.kt`'s [Evidence.confirm] for a place). Never written
+     * when it is not asked for.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val confirm: Boolean = false,
 ) {
     val restricted: Boolean get() = conditions.isNotEmpty()
 }

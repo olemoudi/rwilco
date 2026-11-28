@@ -14,7 +14,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import dev.rwilco.R
 import dev.rwilco.model.FiringEvent
+import dev.rwilco.model.Evidence
+import dev.rwilco.model.EvidenceWord
 import dev.rwilco.model.FiringKind
+import dev.rwilco.model.evidenceWordOf
 import dev.rwilco.model.ON_TIME_DETAIL
 import dev.rwilco.ui.format.SnoozeWord
 import dev.rwilco.ui.format.TimeText
@@ -65,6 +68,13 @@ fun HistoryList(history: List<FiringEvent>, today: LocalDate, zone: ZoneId) {
     }
 }
 
+/** A reset by evidence, said by its kind (0.217.0); a kind this build has no words for says only that it watched. */
+@Composable
+private fun evidenceResetWords(word: EvidenceWord): String = when (word.kind) {
+    Evidence.KIND_ROUTINE -> stringResource(R.string.history_reset_routine, word.label)
+    else -> stringResource(R.string.history_reset_evidence)
+}
+
 @Composable
 private fun eventWords(event: FiringEvent, today: LocalDate, zone: ZoneId): String {
     val words = rememberWords()
@@ -78,10 +88,14 @@ private fun eventWords(event: FiringEvent, today: LocalDate, zone: ZoneId): Stri
         FiringKind.LAPSED -> stringResource(R.string.history_lapsed)
         FiringKind.ASKED -> stringResource(R.string.history_asked)
         FiringKind.UNRESET -> stringResource(R.string.history_unreset)
+        FiringKind.DECLINED -> stringResource(R.string.history_declined)
         FiringKind.RESET -> {
-            // The doorway that counted it as done, in the person's own word for the place.
+            // The doorway that counted it as done, in the person's own word for the place — or,
+            // since 0.217.0, the evidence that did, in the words it was written with.
             val place = event.detail?.let(::snoozeDetailOf)
+            val evidence = evidenceWordOf(event.detail)
             when {
+                evidence != null -> evidenceResetWords(evidence)
                 place == null -> stringResource(R.string.history_reset)
                 place.first == Presence.INSIDE -> stringResource(R.string.history_reset_arrive, place.second)
                 else -> stringResource(R.string.history_reset_leave, place.second)
@@ -89,7 +103,9 @@ private fun eventWords(event: FiringEvent, today: LocalDate, zone: ZoneId): Stri
         }
         FiringKind.VISITED -> {
             val place = event.detail?.let(::snoozeDetailOf)
+            val evidence = evidenceWordOf(event.detail)
             when {
+                evidence?.kind == Evidence.KIND_ROUTINE -> stringResource(R.string.history_visit_routine, evidence.label)
                 place == null -> stringResource(R.string.history_visit)
                 place.first == Presence.INSIDE -> stringResource(R.string.history_visit_arrive, place.second)
                 else -> stringResource(R.string.history_visit_leave, place.second)

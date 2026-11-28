@@ -603,7 +603,7 @@
     <string name="kind_countdown_hint">Dentro de un rato</string>
     <string name="kind_place">Lugar</string>
     <string name="kind_place_hint">Estar en un sitio, o llegar a él</string>
-    <string name="kind_place_routine_hint">Estar allí o cruzar la línea: pregunta, o lo da por hecho</string>
+    <string name="kind_place_routine_hint">Estar allí o cruzar la línea: pregunta si lo has hecho</string>
     <string name="kind_time_of_day_routine_hint">Pregunta a las 09:00, los días que digas</string>
     <string name="kind_weekday_routine_hint">Pregunta los viernes, los findes — sólo los días</string>
     <string name="kind_random">Al azar</string>
@@ -694,6 +694,10 @@
     <string name="history_reset">contada como hecha por un lugar</string>
     <string name="history_reset_leave">contada como hecha al salir de %1$s</string>
     <string name="history_reset_arrive">contada como hecha al llegar a %1$s</string>
+    <string name="history_reset_routine">contada como hecha al hacer «%1$s»</string>
+    <string name="history_reset_evidence">contada como hecha por algo que vigila</string>
+    <string name="history_visit_routine">hiciste «%1$s» — una de las cosas que cuentan juntas</string>
+    <string name="history_declined">dijiste que no la contara</string>
     <string name="history_unreset">se deshizo el hecho del lugar</string>
     <string name="history_visit_arrive">llegó a %1$s — uno de los lugares que cuentan juntos</string>
     <string name="history_visit_leave">salió de %1$s — uno de los lugares que cuentan juntos</string>
@@ -928,8 +932,12 @@
     <string name="notif_reset_title">Rutina hecha: %1$s</string>
     <string name="notif_reset_leave">Contada como hecha al salir de %1$s</string>
     <string name="notif_reset_arrive">Contada como hecha al llegar a %1$s</string>
-    <string name="notif_reset_all">Contada como hecha: pasaste por %1$s</string>
+    <string name="notif_reset_all">Contada como hecha: todo cumplido — %1$s</string>
     <string name="notif_reset_confirm">Confirmar como hecha</string>
+    <string name="notif_reset_routine">Contada como hecha: hiciste «%1$s»</string>
+    <string name="notif_vouch_title">¿Cuento «%1$s» como hecha?</string>
+    <string name="notif_vouch_yes">Sí, cuéntala</string>
+    <string name="notif_vouch_no">No</string>
     <string name="notif_net_prefix">ICYMI: %1$s</string>
     <string name="notif_net_subtext">Puede que se te haya pasado</string>
     <string name="notif_net_prefix_cannot">No suena nunca: %1$s</string>
@@ -1207,7 +1215,7 @@
     <string name="editor_net_note">Si suena y lo dejas pasar — o si su momento pasa sin que llegue a sonar — un aviso discreto %1$s después.</string>
     <string name="editor_net_too_fast">Vuelve cada %1$s: demasiado seguido para una red, el siguiente aviso llega antes.</string>
     <string name="editor_when_empty">No suena: se queda guardado, bajo sus etiquetas.</string>
-    <string name="editor_when_ask_empty">No pregunta nada: sólo suena cuando se cumple el plazo. Una hora o un lugar aquí preguntan si lo has hecho cuando queda un cuarto del plazo, y un lugar puede darlo por hecho él solo.</string>
+    <string name="editor_when_ask_empty">No pregunta nada: sólo suena cuando se cumple el plazo. Una hora o un lugar aquí preguntan si lo has hecho cuando queda un cuarto del plazo.</string>
     <string name="editor_when_from_words">Leído de las palabras</string>
     <string name="editor_what_empty">El momento pasa en silencio.</string>
     <string-array name="whats_new_0_3_0">
@@ -1410,12 +1418,31 @@
     <string name="place_role_reset">Cuenta como hecho, sin preguntar</string>
     <string name="place_role_ask_hint">Una pregunta en la barra al cruzar la línea, con «sí, ahora» a un toque.</string>
     <string name="place_role_reset_hint">Cruzar la línea es el hecho mismo: salir del garaje es mover el coche. La cuenta vuelve a empezar sola, y un aviso discreto ofrece deshacerlo.</string>
-    <string name="places_count_each">Cada uno</string>
-    <string name="places_count_all">Todos</string>
-    <string name="places_count_each_hint">Cualquier lugar marcado «cuenta como hecho» la da por hecha él solo.</string>
-    <string name="places_count_all_hint">Hecha cuando hayas pasado por todos los lugares marcados «cuenta como hecho» — cada uno como dice su fila, al llegar o al salir — en menos de:</string>
-    <string name="places_count_all_label">Lugares que cuentan como hecho</string>
-    <string name="rule_resets">Cuenta como hecho</string>
+    <string name="places_count_each">Cualquiera</string>
+    <string name="places_count_all">Todas</string>
+    <string name="places_count_each_hint">Cualquiera de ellas la marca hecha por sí sola.</string>
+    <string name="places_count_all_hint">Hecha cuando se hayan cumplido todas — cada una como dice su fila — en menos de:</string>
+    <string name="places_count_all_label">Lo que la marca hecha</string>
+    <string name="rule_resets">La marca hecha sola</string>
+    <string name="rule_resets_confirm">Pregunta antes de marcarla hecha</string>
+    <string name="editor_evidence_title">Se marca sola cuando…</string>
+    <string name="editor_evidence_empty">Sólo la marcas tú. Un lugar al que vas, u otra rutina que haces, pueden marcarla por ti.</string>
+    <string name="editor_evidence_add">Añadir lo que la marca hecha</string>
+    <string name="evidence_sheet_title">¿Qué la marca hecha?</string>
+    <string name="evidence_kind_place">Un lugar</string>
+    <string name="evidence_kind_place_hint">Llegar, salir o quedarte un rato en un sitio</string>
+    <string name="evidence_kind_routine">Otra rutina</string>
+    <string name="evidence_kind_routine_hint">Hacer esa cuenta también como hacer esta</string>
+    <string name="evidence_routine_sheet_title">¿Qué rutina cuenta también?</string>
+    <string name="evidence_routine_none">Todavía no hay otras rutinas.</string>
+    <string name="evidence_routine_row">Al hacer «%1$s»</string>
+    <string name="evidence_trust">Cuando lo detecte</string>
+    <string name="evidence_trust_alone">Márcala hecha</string>
+    <string name="evidence_trust_ask">Pregúntame antes</string>
+    <string name="evidence_trust_alone_hint">La cuenta vuelve a empezar sola, y un aviso discreto te deja deshacerlo.</string>
+    <string name="evidence_trust_ask_hint">Un aviso pregunta «¿la cuento como hecha?»: un toque dice que sí, con la fecha en que pasó. Si no contestas, no cambia nada.</string>
+    <string name="evidence_remove_named">Quitar «%1$s»</string>
+    <string name="evidence_removed">Quitado</string>
     <string name="place_means_inside">Basta con que estés allí: si ya estás cuando toque todo lo demás, suena. Y suena una vez por ronda: seguir allí no lo repite hasta que lo marques como hecho o «Vuelve» empiece otra.</string>
     <string name="place_means_outside">Basta con que no estés allí: si ya estás fuera cuando toque todo lo demás, suena. Y suena una vez por ronda: seguir fuera no lo repite hasta que lo marques como hecho o «Vuelve» empiece otra.</string>
     <string name="place_means_arriving">Tiene que verte llegar. Si ya estás allí, espera a que salgas y vuelvas.</string>
@@ -1869,6 +1896,12 @@
         <item>Los ajustes de sonido ya se pueden escuchar en condiciones: el volumen de alarma del móvil es un deslizador ahí mismo, para elegir un sonido al volumen al que va a llegar de verdad; «Oírlo en continuo» lo reproduce como lo hace un aviso a pantalla completa, una y otra vez (y se para solo a los treinta segundos); y cada uno de esos botones pasa a ser «Parar» mientras suena.</item>
     </string-array>
 
+    <string-array name="whats_new_0_217_0">
+        <item>Las rutinas tienen una tarjeta nueva: «Se marca sola cuando…». Reúne todo lo que puede darla por hecha sin que toques nada. Los lugares marcados «cuenta como hecho» se mudan allí, y «Y además» se queda solo con las preguntas. Lo que tenías sigue funcionando igual.</item>
+        <item>Otra rutina puede marcar esta: con «Lavar el coche» como prueba de «Mover el coche», al hacer la primera la segunda queda hecha sola, con el aviso discreto y «deshacer» de siempre. Va un solo paso: lo que cuenta así no se pasa a una tercera.</item>
+        <item>Cada prueba elige cuánto fiarse: «Márcala hecha» o «Pregúntame antes». Con la segunda, un aviso pregunta «¿La cuento como hecha?». Si dices que sí, se apunta con la hora en que pasó. Si dices que no, o no contestas, no cambia nada.</item>
+        <item>Un lugar añadido como prueba viene con «quedarse al menos un rato» puesto, porque pasar por delante del gimnasio no es entrenar. Lo puedes quitar en la misma hoja.</item>
+    </string-array>
     <string-array name="whats_new_0_216_0">
 
         <item>«Lo hice otro día» vuelve a dejarte elegir cualquier día pasado. El calendario solo dejaba confirmar el de ayer, el día en que se abre: el resto de días pasados salían en gris. Pasaba lo mismo con el «cuándo empieza» de una rutina puesto en el pasado. Ahora los que salen en gris son los días que vienen, porque «¿cuándo lo hiciste?» nunca es mañana.</item>

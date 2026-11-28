@@ -524,7 +524,7 @@ private fun DeadlineButton(deadline: Deadline?, onDeadline: () -> Unit, onClear:
  * question does not have.
  */
 @Composable
-private fun AllPlacesChoice(within: Int?, onWithin: (Int?) -> Unit) {
+internal fun AllPlacesChoice(within: Int?, onWithin: (Int?) -> Unit) {
     val spacing = Tokens.spacing
     Text(
         text = stringResource(R.string.places_count_all_label),
@@ -610,18 +610,13 @@ internal fun TriggersSection(
      */
     routine: Boolean = false,
     /**
-     * Under a routine: whether its places that count as done count each on its own (null) or
-     * only all together, within so many minutes ([Recurrence.Since.allPlacesWithinMinutes]).
+     * Which rules this card lists; the rest keep their indices but sit elsewhere. Under a
+     * routine, the places that count as done live on «Se marca sola cuando…» (0.217.0,
+     * `EvidenceSection`), and this card is the questions alone.
      */
-    allPlacesWithin: Int? = null,
-    onAllPlacesWithin: (Int?) -> Unit = {},
+    shown: (TriggerRule) -> Boolean = { true },
 ) {
     Column {
-        // A routine's version of the same choice, and only about its places that count as done:
-        // its questions are asked one at a time whatever this says (0.216.0, `AllPlaces.kt`).
-        if (routine && rules.count { it.resetsRoutine } > 1) {
-            AllPlacesChoice(allPlacesWithin, onAllPlacesWithin)
-        }
         // The choice only exists once there is something to combine, and it comes before the
         // list because it changes what the list means.
         if (rules.size > 1 && !routine) {
@@ -643,7 +638,7 @@ internal fun TriggersSection(
             // first thing that happens and has nothing to give up on, so it gets no row.
             if (ruleMatch != RuleMatch.ANY) DeadlineButton(deadline, onDeadline, onClearDeadline)
         }
-        if (rules.isEmpty()) {
+        if (rules.none(shown)) {
             Text(
                 text = stringResource(if (routine) R.string.editor_when_ask_empty else R.string.editor_when_empty),
                 style = MaterialTheme.typography.bodySmall,
@@ -668,6 +663,7 @@ internal fun TriggersSection(
         }
         Column(verticalArrangement = Arrangement.spacedBy(Tokens.spacing.sm)) {
             rules.forEachIndexed { index, rule ->
+                if (!shown(rule)) return@forEachIndexed
                 TriggerEditRow(
                     rule = rule,
                     today = today,
@@ -692,11 +688,11 @@ internal fun TriggersSection(
         // tiempo" to somebody who had granted nothing at all, or only the approximate one, or
         // who had the phone's location switch off; three different problems, one wrong sentence
         // and a long way round. `LocationFixRows` tells them apart and asks for the right one.
-        if (rules.any { it.trigger is Trigger.Location }) {
+        if (rules.any { shown(it) && it.trigger is Trigger.Location }) {
             val places = rememberPlaceReadiness()
             if (places.read && !places.ready) LocationFixRows(places)
         }
-        if (rules.isNotEmpty()) Spacer(Modifier.height(Tokens.spacing.sm))
+        if (rules.any(shown)) Spacer(Modifier.height(Tokens.spacing.sm))
         OutlinedButton(
             onClick = onAdd,
             shape = MaterialTheme.shapes.medium,
@@ -847,7 +843,7 @@ private const val QUICK_CHIPS = 6
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TriggerEditRow(
+internal fun TriggerEditRow(
     rule: TriggerRule,
     today: LocalDate,
     defaultTime: LocalTime,
@@ -885,11 +881,11 @@ private fun TriggerEditRow(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    // A routine's place that counts as done rather than asking says so; the
-                    // ones that ask are the ordinary reading and say nothing (see Prompt.kt).
+                    // A routine's place that counts as done says how far it is trusted; the
+                    // ones that ask are the ordinary reading and say nothing (see Evidence.kt).
                     if (rule.resets) {
                         Text(
-                            text = stringResource(R.string.rule_resets),
+                            text = stringResource(if (rule.confirm) R.string.rule_resets_confirm else R.string.rule_resets),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
