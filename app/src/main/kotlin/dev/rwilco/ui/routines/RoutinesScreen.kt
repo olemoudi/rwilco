@@ -225,7 +225,11 @@ fun RoutinesScreen(
                     val here = event.at.atZone(zone)
                     val todayHere = clock.instant().atZone(zone).toLocalDate()
                     val moment = dayWord(words, here.toLocalDate(), todayHere) + " " + TimeText.time(here.toLocalTime(), words.is24h, words.locale)
-                    snackbar.show(words.get(if (event.plan) R.string.routines_planned else R.string.home_snoozed_until, moment))
+                    when (event.result) {
+                        dev.rwilco.alarm.ReminderFiring.Planned.PLANNED -> snackbar.show(words.get(R.string.routines_planned, moment))
+                        dev.rwilco.alarm.ReminderFiring.Planned.PUT_OFF -> snackbar.show(words.get(R.string.home_snoozed_until, moment))
+                        dev.rwilco.alarm.ReminderFiring.Planned.REFUSED -> snackbar.show(words.get(R.string.routines_plan_refused))
+                    }
                 }
             }
         }

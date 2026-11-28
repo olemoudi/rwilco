@@ -1045,6 +1045,7 @@ class ReminderFiring(
         if (reminder.promptQuietUntil(clock.zone, settings.dayStart)?.let { at < it } == true) return dropped("just done")
         if (reminder.lastDealtAt?.let { it >= at } == true) return dropped("done since")
         if (reminder.lastDealtAt?.let { Duration.between(it, at) < PLACE_ECHO } == true) return dropped("reset a moment ago")
+        if (datedTooLate(reminder, at, now, settings)) return dropped("seen too long ago: it would be owed again at once")
         val ruleIndex = (seen.voucher as? Voucher.Place)?.ruleIndex
         // A round that only counts together (0.216.0, `AllPlaces.kt`): the history is what the
         // round is read from, so it is only read when there is one.
@@ -1067,7 +1068,9 @@ class ReminderFiring(
         if (seen.confirm) {
             // Asked once about what was seen: evidence read after the fact is read again every
             // hour, and would put the same card up every hour. A "no" counts as asked.
-            if (history.any { (it.kind == FiringKind.ASKED || it.kind == FiringKind.DECLINED) && it.detail == seen.detail && it.at >= at }) {
+            // Within the echo too: the fence and the watch report one crossing minutes apart, and
+            // nothing was written by the first to stop the second (0.224.0, the review).
+            if (history.any { (it.kind == FiringKind.ASKED || it.kind == FiringKind.DECLINED) && it.detail == seen.detail && it.at >= at.minus(PLACE_ECHO) }) {
                 return dropped("already asked about it")
             }
             // Asks first (A2): nothing is written until somebody says yes, and then it is dated to
@@ -1093,6 +1096,18 @@ class ReminderFiring(
         AlertNotifications.resetNotice(context, reminder, said, previous, line)
         if (seen.voucher.passesOn(reminder)) passOn(id, at, now, settings)
         return Vouched(line = line)
+    }
+
+    /**
+     * Whether a "hecho" dated to [at] would leave the routine owed the moment it is written — the
+     * fence "lo hice otro día" has ([doneEarlierRefusal]'s ALREADY_DUE), asked of evidence seen
+     * long ago: a call from two weeks back on a weekly routine three weeks late (0.224.0, the
+     * review). Not a contact, whose plazo is a turn.
+     */
+    private fun datedTooLate(reminder: Reminder, at: Instant, now: Instant, settings: AppSettings): Boolean {
+        if (at >= now || reminder.isContact) return false
+        val deadline = reminder.doneEarlier(at, now).routineDeadline(clock.zone, settings.dayStart) ?: return false
+        return deadline <= now
     }
 
     /** The write a reset is: "hecho" at [at] (now, or dated back) and its RESET line. */
@@ -1145,11 +1160,20 @@ class ReminderFiring(
     private suspend fun pullLocked(reminder: Reminder, now: Instant, settings: AppSettings): Pulled {
         val pulled = reminder.pulledEvidence
         if (pulled.isEmpty() || reminder.status != Status.ACTIVE) return Pulled.NOTHING
-        val from = reminder.pullFrom()
+        // Read from where an answer could still count (0.224.0, the review): past the quiet that
+        // follows a "hecho" — or the same session or call, refused as "just done", came back
+        // every hour and hid every later one — and, for each piece, past the last time it asked
+        // about something, so a «no» or an unanswered card does not freeze it on that moment.
+        val anchor = listOfNotNull(reminder.pullFrom(), reminder.promptQuietUntil(clock.zone, settings.dayStart)).max()
+        val history = repository.history(reminder.id)
         var result = Pulled.NOTHING
         for (evidence in pulled) {
+            val detail = evidence.detail()
+            val asked = history.filter { (it.kind == FiringKind.ASKED || it.kind == FiringKind.DECLINED) && it.detail == detail }.maxOfOrNull { it.at }
+            val from = listOfNotNull(anchor, asked).max()
+            if (from >= now) continue
             val at = records.reachedAt(evidence, from, now)?.coerceAtMost(now) ?: continue
-            val seen = Seen(Voucher.Source(evidence.id), evidence.detail(), evidence.confirm, AlertNotifications.evidenceWords(context, evidence))
+            val seen = Seen(Voucher.Source(evidence.id), detail, evidence.confirm, AlertNotifications.evidenceWords(context, evidence))
             val vouched = vouchLocked(reminder, seen, at, now, settings)
             if (vouched.line != null) return Pulled.COUNTED
             if (vouched.asked) result = Pulled.ASKED
@@ -1191,11 +1215,16 @@ class ReminderFiring(
                 Diag.note(TAG_DIAG, "r=${short(id)} vouch yes dropped: done since")
                 null
             }
+            datedTooLate(reminder, minOf(at, now), now, settings) -> {
+                Diag.note(TAG_DIAG, "r=${short(id)} vouch yes dropped: it would be owed again at once")
+                null
+            }
             else -> {
                 Diag.note(TAG_DIAG, "r=${short(id)} RESET confirmed${if (at < now) " dated $at" else ""}")
                 val line = writeReset(reminder, minOf(at, now), now, ruleIndex, detail)
-                val voucher = if (ruleIndex != null) Voucher.Place(ruleIndex) else evidenceWordOf(detail)?.let { Voucher.Source(it.id) }
-                if (voucher?.passesOn(reminder) != false) passOn(id, minOf(at, now), now, settings)
+                // One hop, decided by what the line says it was: the evidence may be gone from the
+                // routine by the time somebody says «sí».
+                if (evidenceWordOf(detail)?.kind != Evidence.KIND_ROUTINE) passOn(id, minOf(at, now), now, settings)
                 scheduler.rearmAll()
                 line
             }
@@ -1301,32 +1330,35 @@ class ReminderFiring(
     }
 
     /**
-     * "Posponer · a una fecha concreta": the same put-off, at a moment somebody picked off a
-     * calendar rather than one of the offers' own lengths. A moment already behind us is
-     * refused rather than written: a snooze into the past rings the instant it is armed.
-     */
-    /**
      * «¿Cuándo lo haces?» (D2, 0.222.0): a moment before the deadline is kept as the plan — the
      * questions keep quiet until it and one is put at it ([planOwed]) — and a moment past it is a
-     * put-off, which is what "after the deadline" means. Returns whether it was a plan.
+     * put-off, which is what "after the deadline" means.
      */
-    suspend fun plan(id: String, at: Instant): Boolean = lock.withLock {
-        val reminder = repository.get(id) ?: return@withLock false
+    suspend fun plan(id: String, at: Instant): Planned = lock.withLock {
+        val reminder = repository.get(id) ?: return@withLock Planned.REFUSED
         val now = clock.instant()
-        if (at <= now || reminder.status != Status.ACTIVE) return@withLock false
+        if (at <= now || reminder.status != Status.ACTIVE) return@withLock Planned.REFUSED
         if (!reminder.isPlan(at, now, clock.zone, settings().dayStart)) {
             Diag.note(TAG_DIAG, "r=${short(id)} plan past the deadline: put off instead")
             putOff(id, at, said = "a plan past the deadline")
-            return@withLock false
+            return@withLock Planned.PUT_OFF
         }
         Diag.note(TAG_DIAG, "r=${short(id)} PLANNED for $at")
         AlertNotifications.cancelAsk(context, id)
         repository.setPlannedAt(id, at)
         repository.record(id, FiringKind.PLANNED, now, detail = at.toEpochMilli().toString())
         scheduler.rearmAll()
-        true
+        Planned.PLANNED
     }
 
+    /** What «¿Cuándo lo haces?» came to: kept, filed as a put-off, or refused (a moment gone, a pause). */
+    enum class Planned { PLANNED, PUT_OFF, REFUSED }
+
+    /**
+     * "Posponer · a una fecha concreta": the same put-off, at a moment somebody picked off a
+     * calendar rather than one of the offers' own lengths. A moment already behind us is
+     * refused rather than written: a snooze into the past rings the instant it is armed.
+     */
     suspend fun snoozeUntil(id: String, until: Instant): Long? = lock.withLock {
         if (until <= clock.instant()) {
             Diag.note(TAG_DIAG, "r=${short(id)} snooze to $until dropped: already behind us")

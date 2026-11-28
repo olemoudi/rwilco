@@ -81,7 +81,33 @@ class NextWidget : GlanceAppWidget() {
         /** Every instance redrawn. Cheap when there are none, which is most phones. */
         suspend fun refresh(context: Context) {
             runCatching { NextWidget().updateAll(context) }
+            runCatching { bookMidnight(context) }
         }
+
+        /**
+         * The next local midnight, on a non-wakeup alarm: where "hoy" becomes "mañana". Delivered
+         * when the screen next comes on, which is the only time a widget is looked at (0.224.0).
+         */
+        private fun bookMidnight(context: Context) {
+            val alarms = context.getSystemService(android.app.AlarmManager::class.java) ?: return
+            // Only while a widget is on a home screen: nothing to redraw otherwise.
+            val ids = android.appwidget.AppWidgetManager.getInstance(context)
+                .getAppWidgetIds(android.content.ComponentName(context, NextWidgetReceiver::class.java))
+            if (ids.isEmpty()) return
+            val zone = java.time.ZoneId.systemDefault()
+            val midnight = java.time.LocalDate.now(zone).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            val intent = android.app.PendingIntent.getBroadcast(
+                context,
+                MIDNIGHT_REQUEST,
+                android.content.Intent(context, NextWidgetReceiver::class.java)
+                    .setAction(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+                    .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_IDS, ids),
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+            )
+            alarms.set(android.app.AlarmManager.RTC, midnight, intent)
+        }
+
+        private const val MIDNIGHT_REQUEST = 0x4D49
     }
 }
 

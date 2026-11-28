@@ -115,7 +115,8 @@ class GeofenceManager(
         val permitted = hasBackgroundLocation()
         val fingerprint = geofenceFingerprint(places.map { it.first }, permitted)
         if (!force && store.read() == fingerprint) {
-            Diag.note("geo", "fences=${places.size} unchanged")
+            // Nothing written to the report: this is every launch, and it pushed the lines that
+            // say something out of a log of three hundred (0.224.0, the battery audit).
             return if (places.isEmpty() || permitted) GeofenceState.ARMED else GeofenceState.NO_PERMISSION
         }
         // Whatever happens below, the memory is of the *outcome*: written once the fences are

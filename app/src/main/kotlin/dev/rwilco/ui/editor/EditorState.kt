@@ -26,6 +26,9 @@ import dev.rwilco.model.MAX_PRESET_NAME
 import dev.rwilco.model.MAX_TEXT_LENGTH
 import dev.rwilco.model.Preset
 import dev.rwilco.model.Recurrence
+import dev.rwilco.model.planAsked
+import dev.rwilco.model.isPlan
+import dev.rwilco.model.isRoutine
 import dev.rwilco.model.VoucherRecord
 import dev.rwilco.model.resetsRoutine
 import dev.rwilco.model.withConfirm
@@ -666,7 +669,12 @@ fun EditorUiState.rowToSave(before: Reminder?, draftId: String, now: Instant, zo
         zone = zone,
         shape = dayShape,
     )
-    return if (roundUntouched) built else built.copy(expiresAt = built.roundExpiry(now, zone, defaultTime, dayStart, dayShape))
+    // «¿Cuándo lo haces?» survives an edit (0.224.0, the review): a typo fixed must not take back
+    // a promise. Kept only while it is still a plan under the routine as saved — a new span that
+    // puts the deadline before it makes it a put-off nobody asked for, so it goes.
+    val plan = before?.plannedAt?.takeIf { built.isRoutine && (before.planAsked || built.isPlan(it, now, zone, dayStart)) }
+    val kept = built.copy(plannedAt = plan)
+    return if (roundUntouched) kept else kept.copy(expiresAt = kept.roundExpiry(now, zone, defaultTime, dayStart, dayShape))
 }
 
 /**

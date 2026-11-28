@@ -36,6 +36,8 @@ class PullEvidenceTest {
         // Zero is opening it at all.
         assertEquals(at(10), usageReachedAt(spans, from = at(5), min = Duration.ZERO))
         assertNull(usageReachedAt(spans, from = at(30), min = Duration.ZERO))
+        // A session already open at the last hecho is not a new opening.
+        assertNull(usageReachedAt(listOf(ScreenSpan(at(0), at(40))), from = at(30), min = Duration.ZERO))
     }
 
     @Test

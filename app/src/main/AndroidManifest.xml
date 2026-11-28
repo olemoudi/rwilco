@@ -172,7 +172,9 @@
 
         <!-- A paired device connecting or disconnecting, for routines that count it as done
              (evidence/BluetoothLinkReceiver.kt). Two of the few implicit broadcasts a manifest
-             receiver still gets, and protected: only the system can send them. -->
+             receiver still gets, and protected: only the system can send them. **Off until a
+             routine names a device** (0.224.0, the battery audit): enabled, it wakes the app
+             for every earbud, watch and band that connects. RwilcoApplication turns it on. -->
         <!-- Play Services' activity transitions, through an explicit PendingIntent. -->
         <receiver
             android:name=".evidence.ActivityReceiver"
@@ -180,6 +182,7 @@
 
         <receiver
             android:name=".evidence.BluetoothLinkReceiver"
+            android:enabled="false"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />

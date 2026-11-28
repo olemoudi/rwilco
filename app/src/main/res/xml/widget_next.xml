@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  What fires next, on the home screen. Two cells wide by one tall at the smallest; the system
-  asks for a refresh every half hour, which is how "hoy" becomes "mañana" at midnight without
-  the app keeping a worker for it — every change to a reminder refreshes it on the spot.
+  What fires next, on the home screen. Two cells wide by one tall at the smallest. No periodic
+  refresh (0.224.0, the battery audit: the system's half-hourly one woke the phone 48 times a
+  day): every change to a reminder refreshes it on the spot, and "hoy" becomes "mañana" through
+  one alarm at midnight that does not wake the phone (NextWidget.bookMidnight) — a widget is only
+  seen with the screen on, which is when such an alarm is delivered.
 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="140dp"
@@ -12,7 +14,7 @@
     android:maxResizeWidth="360dp"
     android:maxResizeHeight="140dp"
     android:resizeMode="horizontal|vertical"
-    android:updatePeriodMillis="1800000"
+    android:updatePeriodMillis="0"
     android:widgetCategory="home_screen"
     android:description="@string/widget_next_description"
     android:initialLayout="@layout/glance_default_loading_layout" />

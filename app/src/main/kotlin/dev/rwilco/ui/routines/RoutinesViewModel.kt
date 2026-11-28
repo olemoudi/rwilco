@@ -74,7 +74,7 @@ sealed interface RoutinesEvent {
     data class Snoozed(val reminder: Reminder, val until: Instant?, val cancelled: Boolean = false, val line: Long? = null) : RoutinesEvent
 
     /** «¿Cuándo lo haces?» answered with [at]: kept as a plan, or — past the deadline — put off. */
-    data class Planned(val at: Instant, val plan: Boolean) : RoutinesEvent
+    data class Planned(val at: Instant, val result: ReminderFiring.Planned) : RoutinesEvent
 }
 
 /**
@@ -230,8 +230,7 @@ class RoutinesViewModel(
         val asked = _planning.value ?: return
         _planning.value = null
         viewModelScope.launch {
-            val planned = firing.plan(asked.reminder.id, at)
-            events.send(RoutinesEvent.Planned(at, planned))
+            events.send(RoutinesEvent.Planned(at, firing.plan(asked.reminder.id, at)))
         }
     }
 

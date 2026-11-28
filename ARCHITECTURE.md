@@ -3025,6 +3025,25 @@ loud what DST and a change of zone do to a landing.
   third of the time → ask first; asking, answered «sí» at least three times, never «no», never
   undone → stop asking. Nothing changes until the button is pressed (and the form saved).
   `VoucherRecordsTest` pins the reading and the thresholds.
+- **Battery and review round** (0.224.0, after the owner's «no pierdas de vista la batería»). What
+  costs something to watch is on only while asked for, now including the **Bluetooth link
+  receiver**, which is `android:enabled="false"` in the manifest and switched by
+  `EvidenceNeeds.listenToBluetooth` (enabled, every earbud and watch woke the process). The hourly
+  `EvidenceWorker` is booked only while the phone can answer it (usage access for an app, the call
+  log for a call; `EvidenceNeeds.of`, re-asked when `resyncIfGrantsChanged` sees those grants
+  change). The activity transitions are re-sent only when the kinds or the boot changed
+  (`ActivityWatch.sync`'s stamp), and forced from `RearmWorker` every six hours, because a Play
+  Services update drops them silently. The widget has **no `updatePeriodMillis`** (48 wakes a day).
+  "Hoy" becomes "mañana" through `NextWidget.bookMidnight`, a non-wakeup RTC alarm, booked only while
+  a widget is placed. Review fixes: `IntentCompat.getParcelableExtra` (the typed one is API 33;
+  ACL broadcasts crashed Android 10–12L). The after-the-fact read starts past the quiet, and per
+  evidence past its last ASKED/DECLINED (`pullLocked`); "al abrir" counts a new opening, not a
+  session already open. Evidence dated so far back that the routine would be owed at once is
+  refused (`datedTooLate`, the ALREADY_DUE fence of "lo hice otro día"). The ask-first echo is
+  `PLACE_ECHO` wide. A plan survives an edit while it is still a plan (`rowToSave`). One hop is
+  decided from the line's kind in `confirmVouch`. `plan()` answers PLANNED / PUT_OFF / REFUSED.
+  Known and left: undoing A's "hecho" does not undo B's reset passed on from it (B has its own
+  card with "deshacer").
 - `ReminderScheduler` keeps one `setAlarmClock` armed per reminder — the only kind of alarm Doze
   never defers and the rate limiter never holds back — and writes the armed moment back to the
   row. **One pass at a time** (a mutex): passes come from six doors, and two side by side could

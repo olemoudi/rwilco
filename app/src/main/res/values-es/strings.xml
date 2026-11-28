@@ -65,6 +65,7 @@
     <string name="routines_plan_sheet_hint">«%1$s» no te preguntará antes del momento que elijas, y te preguntará una vez en él. Pasado el plazo, es posponer.</string>
     <string name="routines_plan_other">Otro momento…</string>
     <string name="routines_planned">Prometido para %1$s</string>
+    <string name="routines_plan_refused">Ese momento ya pasó, o la rutina está en pausa: no ha cambiado nada.</string>
     <string name="plan_this_afternoon">Esta tarde</string>
     <string name="plan_tonight">Esta noche</string>
     <string name="plan_tomorrow_morning">Mañana por la mañana</string>
@@ -1990,6 +1991,13 @@
         <item>Los ajustes de sonido ya se pueden escuchar en condiciones: el volumen de alarma del móvil es un deslizador ahí mismo, para elegir un sonido al volumen al que va a llegar de verdad; «Oírlo en continuo» lo reproduce como lo hace un aviso a pantalla completa, una y otra vez (y se para solo a los treinta segundos); y cada uno de esos botones pasa a ser «Parar» mientras suena.</item>
     </string-array>
 
+    <string-array name="whats_new_0_224_0">
+        <item>Menos batería. El aviso de Bluetooth solo se activa mientras alguna rutina usa un dispositivo; antes despertaba la app con cada auricular o reloj que se conectaba. El widget ya no despierta el móvil cada media hora: se actualiza con cada cambio y una vez a medianoche. La revisión horaria de apps y llamadas solo se programa con el permiso que necesita. La actividad física ya no se vuelve a registrar cada vez que la app arranca.</item>
+        <item>Arreglado: en Android 10 a 12L, una conexión Bluetooth podía cerrar la app.</item>
+        <item>Arreglado: una app o una llamada que ya había contado una vez no volvía a contar en esa ronda, y un «no» la dejaba bloqueada. Ahora se mira lo que pasa después.</item>
+        <item>Arreglado: algo visto hace demasiado tiempo (una llamada de hace semanas) ya no marca hecha una rutina que volvería a estar vencida en el acto.</item>
+        <item>Arreglado: editar una rutina ya no borra su «¿Cuándo lo haces?», y un lugar que pregunta antes ya no pregunta dos veces por el mismo paso.</item>
+    </string-array>
     <string-array name="whats_new_0_223_0">
         <item>Cada cosa que marca sola una rutina dice cómo le va: «la marcó 5 veces · 2 deshechas · dijiste que no 1», bajo su fila en «Se marca sola cuando…».</item>
         <item>Y propone el cambio cuando los números lo dejan claro. Si una que marca sola se deshace a menudo, ofrece que pregunte antes. Si una que pregunta recibe siempre un sí, ofrece que deje de preguntar. Es un botón: nada cambia sin que lo pulses.</item>

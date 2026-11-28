@@ -209,6 +209,9 @@ class RoutinePromptDeviceTest {
         val car = app.repository.get(id)!!
         val device = Evidence.Bluetooth("bt", "AA:BB:CC:DD:EE:FF", "Mi coche", minMinutes = 10)
         app.repository.save(car.copy(recurrence = Recurrence.Since(21, RecurrenceUnit.DAYS, evidence = listOf(device))))
+        // Seen a month ago, on a span of three weeks: dated there it would be owed again at once.
+        app.firing.vouchBy(id, "bt", app.clock.instant().minus(Duration.ofDays(30)))
+        assertNull("too old to answer anything", app.repository.get(id)!!.lastDealtAt)
         val at = app.clock.instant().minus(Duration.ofMinutes(3)).truncatedTo(java.time.temporal.ChronoUnit.MILLIS)
         app.firing.vouchBy(id, "bt", at)
         assertEquals(at, app.repository.get(id)!!.lastDealtAt)
@@ -228,17 +231,19 @@ class RoutinePromptDeviceTest {
         val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
         ui.grantRuntimePermission(context.packageName, Manifest.permission.READ_CALL_LOG)
         val car = app.repository.get(id)!!
-        val call = Evidence.Call("call", listOf("+34 600 11 22 33"), "Ana", minSeconds = 60)
+        // A number of this run's own: the emulator's log outlives a run, and the shell cannot be
+        // counted on to clear it from here.
+        val number = "6" + (10_000_000 + kotlin.random.Random.nextInt(89_999_999)).toString()
+        val call = Evidence.Call("call", listOf("+34 $number"), "Ana", minSeconds = 60)
         app.repository.save(car.copy(recurrence = Recurrence.Since(21, RecurrenceUnit.DAYS, evidence = listOf(call))))
         // The shell may write the call log; the app only reads it. Two minutes, ended ten minutes ago.
         val start = app.clock.instant().minus(Duration.ofMinutes(12)).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
         // The emulator's log outlives a run: what an earlier one wrote goes first (a test device's log).
-        ui.executeShellCommand("content delete --uri content://call_log/calls").close()
-        Thread.sleep(300)
-        ui.executeShellCommand(
-            "content insert --uri content://call_log/calls --bind number:s:600112233 --bind duration:i:120 --bind type:i:2 --bind date:l:${start.toEpochMilli()} --bind new:i:0",
-        ).close()
-        Thread.sleep(500)
+        // Read to the end, so the insert has finished before the app reads the log.
+        fun shell(command: String) = android.os.ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand(command)).use { it.readBytes() }
+        shell(
+            "content insert --uri content://call_log/calls --bind number:s:$number --bind duration:i:120 --bind type:i:2 --bind date:l:${start.toEpochMilli()} --bind new:i:0",
+        )
         // A question about to be put finds it first: no card, and the count runs from the call.
         app.firing.ask(id, ruleIndex = 1, viaPlace = false)
         assertEquals(start.plusSeconds(120), app.repository.get(id)!!.lastDealtAt)
@@ -257,7 +262,7 @@ class RoutinePromptDeviceTest {
     @Test
     fun aPlanQuietsTheQuestionsAndIsAskedOnceAtIt() = runBlocking {
         val soon = app.clock.instant().plus(Duration.ofHours(2))
-        assertTrue(app.firing.plan(id, soon))
+        assertEquals(ReminderFiring.Planned.PLANNED, app.firing.plan(id, soon))
         val planned = app.repository.get(id)!!
         assertEquals(soon.truncatedTo(java.time.temporal.ChronoUnit.MILLIS), planned.plannedAt)
         assertEquals(FiringKind.PLANNED, app.repository.historyAsWritten(id).last().kind)
@@ -273,11 +278,34 @@ class RoutinePromptDeviceTest {
         assertNotNull(app.repository.get(id)!!.askedAt)
         // Past the deadline it is not a plan: put off instead.
         val late = app.clock.instant().plus(Duration.ofDays(30))
-        assertEquals(false, app.firing.plan(id, late))
+        assertEquals(ReminderFiring.Planned.PUT_OFF, app.firing.plan(id, late))
         assertEquals(late.truncatedTo(java.time.temporal.ChronoUnit.MILLIS), app.repository.get(id)!!.snoozedUntil)
         // And a "hecho" takes the plan with it.
         app.firing.dismiss(id)
         assertNull(app.repository.get(id)!!.plannedAt)
+    }
+
+    /**
+     * The battery audit (0.224.0): the Bluetooth link receiver is off until some active routine
+     * names a device, and off again when none does — enabled, it wakes the app for every earbud.
+     */
+    @Test
+    fun theLinkReceiverIsOnOnlyWhileARoutineNamesADevice() = runBlocking {
+        val component = android.content.ComponentName(context, dev.rwilco.evidence.BluetoothLinkReceiver::class.java)
+        fun state() = context.packageManager.getComponentEnabledSetting(component)
+        fun waitFor(wanted: Int) {
+            val deadline = System.currentTimeMillis() + 5_000
+            while (state() != wanted && System.currentTimeMillis() < deadline) Thread.sleep(100)
+        }
+        waitFor(android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
+        assertEquals("no routine names a device", android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state())
+        val car = app.repository.get(id)!!
+        app.repository.save(car.copy(recurrence = Recurrence.Since(21, RecurrenceUnit.DAYS, evidence = listOf(Evidence.Bluetooth("bt", "AA:BB:CC:DD:EE:FF", "Coche")))))
+        waitFor(android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
+        assertEquals(android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, state())
+        app.repository.save(car)
+        waitFor(android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
+        assertEquals(android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state())
     }
 
     /**

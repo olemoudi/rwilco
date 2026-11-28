@@ -34,6 +34,7 @@ import dev.rwilco.diag.DiagStore
 import dev.rwilco.geo.PlaceWatcher
 import dev.rwilco.geo.hasBackgroundLocation
 import dev.rwilco.model.pulledEvidence
+import dev.rwilco.notify.hasUsageAccess
 import dev.rwilco.model.dayShape
 import dev.rwilco.R
 import dev.rwilco.model.AppSettings
@@ -383,17 +384,19 @@ class RwilcoApplication : Application() {
             // (0.220.0, the owner's "no pierdas de vista la batería"): the hourly read of apps and
             // calls is booked while some active routine has one and cancelled when none has, and
             // the activity transitions are registered for exactly the kinds asked for.
+            // And since 0.224.0 (the battery audit): the hourly read only while the phone will
+            // answer it — usage access for an app, the call log for a call — and the Bluetooth
+            // receiver enabled only while some routine names a device; enabled, it wakes the app
+            // for every earbud and watch that connects.
             repository.open
-                .map { reminders ->
-                    reminders.any { it.status == dev.rwilco.model.Status.ACTIVE && it.pulledEvidence.isNotEmpty() } to
-                        dev.rwilco.evidence.ActivityWatch.wanted(reminders)
-                }
+                .combine(evidenceGrants) { reminders, _ -> dev.rwilco.evidence.EvidenceNeeds.of(this@RwilcoApplication, reminders) }
                 .distinctUntilChanged()
-                .collect { (pulled, kinds) ->
+                .collect { needs ->
                     runCatching {
-                        if (pulled) dev.rwilco.evidence.EvidenceWorker.schedule(this@RwilcoApplication)
+                        if (needs.pulled) dev.rwilco.evidence.EvidenceWorker.schedule(this@RwilcoApplication)
                         else dev.rwilco.evidence.EvidenceWorker.cancel(this@RwilcoApplication)
-                        dev.rwilco.evidence.ActivityWatch.sync(this@RwilcoApplication, kinds)
+                        dev.rwilco.evidence.ActivityWatch.sync(this@RwilcoApplication, needs.kinds)
+                        dev.rwilco.evidence.EvidenceNeeds.listenToBluetooth(this@RwilcoApplication, needs.bluetooth)
                     }.onFailure { Log.e(TAG, "evidence watch sync failed", it) }
                 }
         }
@@ -512,6 +515,9 @@ class RwilcoApplication : Application() {
 
     private val lastCatchUpMs = java.util.concurrent.atomic.AtomicLong(0)
 
+    /** Bumped when usage access or the call log changes, so the evidence collector looks again. */
+    private val evidenceGrants = kotlinx.coroutines.flow.MutableStateFlow(false to false)
+
     /**
      * Somebody is back in front of the app: if a grant changed while they were away, arm what
      * it unlocks. Cheap when nothing changed, which is every other time.
@@ -529,6 +535,8 @@ class RwilcoApplication : Application() {
             }
             // The channels that cross total silence carry the grant in their id, so the ones
             // the grant allows exist the moment it is given rather than at the next ring.
+            // Usage access or the call log given or taken away: the hourly read follows (0.224.0).
+            if (now.evidence != before.evidence) evidenceGrants.value = now.evidence
             if (now.policyAccess != before.policyAccess) {
                 val current = settings.value ?: AppSettings()
                 AlertNotifications.ensureChannels(this@RwilcoApplication, current.vibration, current.alertSound, current.insistentSound)
@@ -536,12 +544,26 @@ class RwilcoApplication : Application() {
         }
     }
 
-    private data class Grants(val background: Boolean, val exact: Boolean, val policyAccess: Boolean = false) {
+    private data class Grants(
+        val background: Boolean,
+        val exact: Boolean,
+        val policyAccess: Boolean = false,
+        /** What the evidence read after the fact needs (0.224.0): usage access and the call log. */
+        val evidence: Pair<Boolean, Boolean> = false to false,
+    ) {
         companion object {
             fun read(context: android.content.Context): Grants {
                 val alarms = context.getSystemService(AlarmManager::class.java)
                 val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms?.canScheduleExactAlarms() == true
-                return Grants(background = context.hasBackgroundLocation(), exact = exact, policyAccess = context.hasNotificationPolicyAccess())
+                return Grants(
+                    background = context.hasBackgroundLocation(),
+                    exact = exact,
+                    policyAccess = context.hasNotificationPolicyAccess(),
+                    evidence = context.hasUsageAccess() to (
+                        androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CALL_LOG) ==
+                            android.content.pm.PackageManager.PERMISSION_GRANTED
+                        ),
+                )
             }
         }
     }

@@ -69,6 +69,7 @@
     <string name="routines_plan_sheet_hint">«%1$s» will not ask before the moment you choose, and will ask once at it. Past the deadline, it is a snooze.</string>
     <string name="routines_plan_other">Another moment…</string>
     <string name="routines_planned">Promised for %1$s</string>
+    <string name="routines_plan_refused">That moment has passed, or the routine is paused: nothing was changed.</string>
     <string name="plan_this_afternoon">This afternoon</string>
     <string name="plan_tonight">Tonight</string>
     <string name="plan_tomorrow_morning">Tomorrow morning</string>
@@ -2005,6 +2006,13 @@
         <item>The Sound settings can now be listened to properly: the phone\'s alarm volume is a slider right there, so a sound can be chosen at the level it will actually arrive at; «Oírlo en continuo» plays it the way a full-screen reminder does, round and round (and stops itself after half a minute); and every one of those buttons turns into «Parar» while it is playing.</item>
     </string-array>
 
+    <string-array name="whats_new_0_224_0">
+        <item>Less battery. The Bluetooth listener is only on while some routine uses a device; before, it woke the app for every earbud or watch that connected. The widget no longer wakes the phone every half hour: it updates on every change and once at midnight. The hourly look at apps and calls is only booked with the permission it needs. Physical activity is no longer registered again every time the app starts.</item>
+        <item>Fixed: on Android 10 to 12L, a Bluetooth connection could close the app.</item>
+        <item>Fixed: an app or a call that had already counted once did not count again in that round, and a «no» left it stuck. It now looks at what happens after.</item>
+        <item>Fixed: something seen too long ago (a call from weeks back) no longer marks done a routine that would be overdue again at once.</item>
+        <item>Fixed: editing a routine no longer clears its «When will you do it?», and a place that asks first no longer asks twice for the same crossing.</item>
+    </string-array>
     <string-array name="whats_new_0_223_0">
         <item>Each thing that marks a routine done says how it is doing: «marked it 5 times · 2 undone · you said no once», under its row in «Marks itself done when…».</item>
         <item>And it suggests the change when the numbers make it plain. If one that marks it done alone is often undone, it offers to ask first. If one that asks always gets a yes, it offers to stop asking. It is a button: nothing changes until you press it.</item>

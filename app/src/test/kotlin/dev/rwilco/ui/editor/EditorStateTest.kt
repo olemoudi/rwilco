@@ -910,6 +910,27 @@ class EditorStateTest {
     }
 
     @Test
+    fun `a plan survives an edit while it is still a plan`() {
+        val zone = ZoneId.of("Europe/Madrid")
+        val now = LocalDateTime.of(2026, 9, 14, 12, 0).atZone(zone).toInstant()
+        val plan = now.plus(Duration.ofHours(6))
+        val saved = Reminder(
+            id = "r",
+            text = "Cortar el pelo",
+            recurrence = Recurrence.Since(21, RecurrenceUnit.DAYS),
+            createdAt = now.minus(Duration.ofDays(10)),
+            updatedAt = now.minus(Duration.ofDays(10)),
+            lastDealtAt = now.minus(Duration.ofDays(10)),
+            plannedAt = plan,
+        )
+        val form = formOn(saved)
+        assertEquals(plan, form.withText("Cortar el pelo ya").rowToSave(saved, "r", now, zone).plannedAt)
+        // A span that puts the deadline before it makes it a put-off: it goes.
+        val shorter = form.setRecurrence(Recurrence.Since(10, RecurrenceUnit.DAYS))
+        assertNull(shorter.rowToSave(saved, "r", now, zone).plannedAt)
+    }
+
+    @Test
     fun `the ideal sits below the limit or is not kept`() {
         val routine = blank.withText("Cortar el pelo").setRecurrence(Recurrence.Since(6, RecurrenceUnit.WEEKS))
         assertEquals(4, (routine.setIdealAmount(4).draft.recurrence as Recurrence.Since).idealAmount)

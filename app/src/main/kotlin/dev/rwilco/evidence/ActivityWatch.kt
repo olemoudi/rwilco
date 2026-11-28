@@ -49,16 +49,27 @@ object ActivityWatch {
             .flatMap { reminder -> reminder.evidence.filterIsInstance<Evidence.Activity>().map { it.movement } }
             .toSet()
 
+    /**
+     * Registers the transitions for [kinds], or removes them — **only when that changed since the
+     * last registration this boot** (0.224.0, the battery audit: every process start re-sent the
+     * request and wrote a line in the report). [force] re-sends it anyway: the six-hourly re-arm
+     * does, because a Play Services update drops registrations and nothing says so.
+     */
     @SuppressLint("MissingPermission")
-    fun sync(context: Context, kinds: Set<ActivityKind>) {
+    fun sync(context: Context, kinds: Set<ActivityKind>, force: Boolean = false) {
+        val effective = if (granted(context)) kinds else emptySet()
+        val stamp = effective.sorted().joinToString(",") + "@" + bootCount(context)
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!force && prefs.getString(KEY_STAMP, null) == stamp) return
+        prefs.edit().putString(KEY_STAMP, stamp).apply()
         val client = ActivityRecognition.getClient(context)
         val intent = pendingIntent(context)
-        if (kinds.isEmpty() || !granted(context)) {
+        if (effective.isEmpty()) {
             runCatching { client.removeActivityTransitionUpdates(intent) }
             ActivityStore.clear(context)
             return
         }
-        val transitions = kinds.flatMap { kind ->
+        val transitions = effective.flatMap { kind ->
             listOf(ActivityTransition.ACTIVITY_TRANSITION_ENTER, ActivityTransition.ACTIVITY_TRANSITION_EXIT).map { edge ->
                 ActivityTransition.Builder().setActivityType(kind.detected).setActivityTransition(edge).build()
             }
@@ -67,8 +78,14 @@ object ActivityWatch {
             client.requestActivityTransitionUpdates(ActivityTransitionRequest(transitions), intent)
                 .addOnFailureListener { Log.e(TAG, "activity transitions refused", it) }
         }.onFailure { Log.e(TAG, "activity transitions failed", it) }
-        Diag.note("evidence", "activity watch: ${kinds.joinToString(",")}")
+        Diag.note("evidence", "activity watch: ${effective.joinToString(",")}${if (force) " (forced)" else ""}")
     }
+
+    private const val PREFS = "activity_watch"
+    private const val KEY_STAMP = "registered"
+
+    private fun bootCount(context: Context): Int =
+        runCatching { android.provider.Settings.Global.getInt(context.contentResolver, android.provider.Settings.Global.BOOT_COUNT) }.getOrDefault(-1)
 
     fun granted(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED

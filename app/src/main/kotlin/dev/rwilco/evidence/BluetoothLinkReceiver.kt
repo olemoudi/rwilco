@@ -33,7 +33,8 @@ class BluetoothLinkReceiver : BroadcastReceiver() {
             BluetoothDevice.ACTION_ACL_DISCONNECTED -> false
             else -> return
         }
-        val device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java) ?: return
+        // Through IntentCompat: the typed getParcelableExtra is API 33, and this runs from 29.
+        val device = androidx.core.content.IntentCompat.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java) ?: return
         val address = device.address ?: return
         val app = context.applicationContext as RwilcoApplication
         val pending = goAsync()
@@ -51,7 +52,7 @@ class BluetoothLinkReceiver : BroadcastReceiver() {
     }
 
     private suspend fun handle(context: Context, app: RwilcoApplication, address: String, connected: Boolean) {
-        val all = app.repository.allNow()
+        val all = app.repository.openNow()
         val watched = all.any { reminder -> reminder.evidence.any { it is dev.rwilco.model.Evidence.Bluetooth } }
         if (!watched) {
             LinkStore.clear(context)

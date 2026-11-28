@@ -30,6 +30,12 @@ class RearmWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             // fences may be gone (a reboot, an update, a NOT_AVAILABLE, the six-hourly net).
             app.geofences.sync(force = true)
             app.placeWatcher.sync()
+            // The activity transitions, forced for the same reason as the fences: a Play Services
+            // update drops them without a word (0.224.0). Nothing is sent when no routine asks.
+            app.repository.openNow().let { open ->
+                val kinds = dev.rwilco.evidence.ActivityWatch.wanted(open)
+                if (kinds.isNotEmpty()) dev.rwilco.evidence.ActivityWatch.sync(applicationContext, kinds, force = true)
+            }
             // The history is kept for three months and swept here, beside the re-arm, because
             // this is the one thing in the app that keeps running whether or not anybody opens
             // it — and a list nobody opens is exactly the one that grows.

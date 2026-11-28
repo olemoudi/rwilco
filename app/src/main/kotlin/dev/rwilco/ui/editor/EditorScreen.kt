@@ -709,7 +709,16 @@ fun EditorScreen(
                         contact = contact,
                         records = state.voucherRecords,
                         // Asked of the routine as it was saved: a row edited since is not the one its lines are about.
-                        keyOf = { voucher -> state.existing?.voucherKeyOf(voucher) },
+                        // And only while the draft's row is still that row: a place removed in the
+                        // form shifts the indices, and the next row must not wear its record.
+                        keyOf = { voucher ->
+                            val saved = state.existing
+                            val same = when (voucher) {
+                                is dev.rwilco.model.Voucher.Place -> saved?.rules?.getOrNull(voucher.ruleIndex) == state.draft.rules.getOrNull(voucher.ruleIndex)
+                                is dev.rwilco.model.Voucher.Source -> true
+                            }
+                            saved?.voucherKeyOf(voucher)?.takeIf { same }
+                        },
                         onRuleConfirm = viewModel::setRuleConfirm,
                     )
                 }

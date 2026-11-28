@@ -52,14 +52,18 @@ fun foregroundSpans(marks: List<UsageMark>, until: Instant): List<ScreenSpan> {
 
 /**
  * When the time on screen since [from], added up, reached [min] — or null if it has not. A
- * [min] of zero is the first moment the app was on screen at all.
+ * [min] of zero is the first time the app was **opened** after [from]: a session already open at
+ * [from] is the one that counted last time, not a new opening (0.224.0, the review).
  */
 fun usageReachedAt(spans: List<ScreenSpan>, from: Instant, min: Duration): Instant? {
     var total = Duration.ZERO
     for (span in spans.sortedBy { it.from }) {
         val start = maxOf(span.from, from)
         if (span.to <= start) continue
-        if (min.isZero) return start
+        if (min.isZero) {
+            if (span.from > from) return span.from
+            continue
+        }
         val length = Duration.between(start, span.to)
         if (total + length >= min) return start + (min - total)
         total += length
