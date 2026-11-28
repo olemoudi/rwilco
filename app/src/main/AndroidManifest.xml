@@ -55,6 +55,14 @@
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- A paired device as evidence that a routine was done (0.218.0, "conectado al coche al
+         menos 10 min"): the connect and disconnect broadcasts are only delivered with it, and
+         the list of paired devices is only readable with it. Asked for in the editor's sheet
+         that picks the device, and nowhere else. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
 
     <!-- allowBackup off: reminders are personal, and the backup story is deliberately the app's
          own (the vault: sealed with the person's passphrase, off by default — see vault/), not a
@@ -148,6 +156,18 @@
         <receiver
             android:name=".alarm.AlertActionReceiver"
             android:exported="false" />
+
+        <!-- A paired device connecting or disconnecting, for routines that count it as done
+             (evidence/BluetoothLinkReceiver.kt). Two of the few implicit broadcasts a manifest
+             receiver still gets, and protected: only the system can send them. -->
+        <receiver
+            android:name=".evidence.BluetoothLinkReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+                <action android:name="android.bluetooth.device.action.ACL_DISCONNECTED" />
+            </intent-filter>
+        </receiver>
 
         <!-- The sound that comes back every few minutes until a reminder is dealt with. -->
         <receiver

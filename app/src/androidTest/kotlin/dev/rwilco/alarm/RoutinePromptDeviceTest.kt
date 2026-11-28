@@ -197,6 +197,25 @@ class RoutinePromptDeviceTest {
     }
 
     /**
+     * The car's Bluetooth (B2, 0.218.0): what the link receiver hands the firing — a vouch dated
+     * to the disconnect — counts the routine done at that moment, with the device named in the
+     * mute word; and a vouch older than the last "hecho" is refused.
+     */
+    @Test
+    fun aDeviceThatVouchesDatesTheHechoToTheLink() = runBlocking {
+        val car = app.repository.get(id)!!
+        val device = Evidence.Bluetooth("bt", "AA:BB:CC:DD:EE:FF", "Mi coche", minMinutes = 10)
+        app.repository.save(car.copy(recurrence = Recurrence.Since(21, RecurrenceUnit.DAYS, evidence = listOf(device))))
+        val at = app.clock.instant().minus(Duration.ofMinutes(3)).truncatedTo(java.time.temporal.ChronoUnit.MILLIS)
+        app.firing.vouchBy(id, "bt", at)
+        assertEquals(at, app.repository.get(id)!!.lastDealtAt)
+        val notice = posted(context.getString(R.string.notif_reset_title, "Mover el coche"))
+        assertEquals(context.getString(R.string.notif_reset_bluetooth, "Mi coche"), notice!!.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+        app.firing.vouchBy(id, "bt", at.minus(Duration.ofMinutes(30)))
+        assertEquals(at, app.repository.get(id)!!.lastDealtAt)
+    }
+
+    /**
      * "La compra": two places that only count together (0.216.0). The first one crossed is a line
      * in the history and nothing else — no count moved, nothing in the shade — the same crossing
      * reported twice is still one, and the second place completes the round: the count starts

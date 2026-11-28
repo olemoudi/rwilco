@@ -866,6 +866,11 @@ fun EditorScreen(
             EditorSheet.PickEvidence -> EvidenceKindSheet(
                 onPlace = viewModel::openEvidencePlace,
                 onRoutine = viewModel::openRoutinePicker,
+                onBluetooth = viewModel::openBluetoothPicker,
+                onDismiss = viewModel::closeSheet,
+            )
+            EditorSheet.PickBluetooth -> BluetoothPickerSheet(
+                onPick = { device, minutes -> viewModel.addBluetoothEvidence(device.address, device.name, minutes) },
                 onDismiss = viewModel::closeSheet,
             )
             EditorSheet.PickRoutine -> RoutinePickerSheet(

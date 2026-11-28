@@ -61,6 +61,8 @@ data class DiagPermissions(
     val usageAccess: Boolean,
     val ignoresBatteryOptimisation: Boolean,
     val backgroundRestricted: Boolean,
+    /** Whether a paired device can be heard connecting (0.218.0); true where nothing needs asking. */
+    val bluetoothConnect: Boolean = true,
     /** ALL / PRIORITY / ALARMS / NONE, and whether the app may cross it. */
     val dnd: String,
     val alarmVolume: String,
@@ -150,7 +152,7 @@ fun Diagnostics.report(): String = buildString {
     appendLine("-- what the phone allows --")
     with(permissions) {
         appendLine("notifications=${yes(notifications)} channelMuted=${yes(anyChannelMuted)} lowered=${loweredChannels.joinToString(",").ifEmpty { "-" }} fullScreenIntent=${yes(fullScreenIntent)} exactAlarms=${yes(exactAlarms)}")
-        appendLine("overlay=${yes(overlay)} usageAccess=${yes(usageAccess)} battery=${if (ignoresBatteryOptimisation) "unrestricted" else "optimised"} background=${if (backgroundRestricted) "RESTRICTED" else "ok"}")
+        appendLine("overlay=${yes(overlay)} usageAccess=${yes(usageAccess)} battery=${if (ignoresBatteryOptimisation) "unrestricted" else "optimised"} background=${if (backgroundRestricted) "RESTRICTED" else "ok"} bluetooth=${yes(bluetoothConnect)}")
         appendLine("dnd=$dnd alarmVolume=$alarmVolume location=$location playServices=${yes(playServices)}")
     }
     // What this phone's positions actually come back at, which is the number that decides

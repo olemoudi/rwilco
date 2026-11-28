@@ -220,6 +220,9 @@ sealed interface EditorSheet {
     /** Which other routine counts as this one ([dev.rwilco.model.Evidence.OtherRoutine]). */
     data object PickRoutine : EditorSheet
 
+    /** Which paired device counts as having done it ([dev.rwilco.model.Evidence.Bluetooth]). */
+    data object PickBluetooth : EditorSheet
+
     /** A restriction on the rule at [ruleIndex]; [conditionIndex] is null when adding one. */
     data class ConfigureCondition(val ruleIndex: Int, val conditionIndex: Int?, val initial: Condition?) : EditorSheet
 
@@ -847,6 +850,19 @@ fun EditorUiState.addRoutineEvidence(routineId: String, text: String, newId: Str
     withEvidence { list ->
         if (list.any { it is Evidence.OtherRoutine && it.routineId == routineId }) list
         else list + Evidence.OtherRoutine(id = newId, routineId = routineId, text = text)
+    }.copy(sheet = EditorSheet.None)
+
+fun EditorUiState.openBluetoothPicker(): EditorUiState = copy(sheet = EditorSheet.PickBluetooth)
+
+/**
+ * "Conectado a «[name]» al menos [minutes]": a paired device as evidence, counting by itself. The
+ * same device picked again replaces its length rather than adding a second row. Closes the sheet.
+ */
+fun EditorUiState.addBluetoothEvidence(address: String, name: String, minutes: Int, newId: String): EditorUiState =
+    withEvidence { list ->
+        val same = list.indexOfFirst { it is Evidence.Bluetooth && it.address.equals(address, ignoreCase = true) }
+        if (same >= 0) list.mapIndexed { i, it -> if (i == same) (it as Evidence.Bluetooth).copy(minMinutes = minutes.coerceAtLeast(0), name = name) else it }
+        else list + Evidence.Bluetooth(id = newId, address = address, name = name, minMinutes = minutes.coerceAtLeast(0))
     }.copy(sheet = EditorSheet.None)
 
 fun EditorUiState.removeEvidence(id: String): EditorUiState = withEvidence { list -> list.filterNot { it.id == id } }

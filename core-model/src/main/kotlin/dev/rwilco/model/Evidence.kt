@@ -64,8 +64,35 @@ sealed interface Evidence {
         override val label: String get() = text
     }
 
+    /**
+     * "Conectado al coche al menos 10 min": a Bluetooth device the phone is paired with (B2,
+     * 0.218.0). [minMinutes] 0 is the moment it connects; above that, a connection that lasted
+     * that long, judged when it ends (`BluetoothLinks.kt`). [address] is what is matched; [name]
+     * is the device's name when it was picked, for the rows and the history.
+     *
+     * Also how "Android Auto" is read (B7): Android does not tell an app in the background that the
+     * phone entered car mode, but it does tell it the car's Bluetooth connected, and a car that
+     * projects Android Auto is paired over Bluetooth too.
+     */
+    @OptIn(ExperimentalSerializationApi::class)
+    @Serializable
+    @SerialName("bluetooth")
+    data class Bluetooth(
+        override val id: String,
+        val address: String,
+        val name: String,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val minMinutes: Int = 0,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        override val confirm: Boolean = false,
+    ) : Evidence {
+        override val kindKey: String get() = KIND_BLUETOOTH
+        override val label: String get() = name
+    }
+
     companion object {
         const val KIND_ROUTINE = "routine"
+        const val KIND_BLUETOOTH = "bluetooth"
     }
 }
 
@@ -75,6 +102,7 @@ object TolerantEvidence : TolerantList<Evidence>(Evidence.serializer())
 /** Toggled: the other reading of [Evidence.confirm]. */
 fun Evidence.withConfirm(confirm: Boolean): Evidence = when (this) {
     is Evidence.OtherRoutine -> copy(confirm = confirm)
+    is Evidence.Bluetooth -> copy(confirm = confirm)
 }
 
 /** The evidence a routine carries; empty for anything that is not one. */

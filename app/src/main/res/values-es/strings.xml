@@ -1443,6 +1443,21 @@
     <string name="evidence_trust_ask_hint">Un aviso pregunta «¿la cuento como hecha?»: un toque dice que sí, con la fecha en que pasó. Si no contestas, no cambia nada.</string>
     <string name="evidence_remove_named">Quitar «%1$s»</string>
     <string name="evidence_removed">Quitado</string>
+    <string name="evidence_kind_bluetooth">Un dispositivo Bluetooth</string>
+    <string name="evidence_kind_bluetooth_hint">El coche, unos cascos… y Android Auto, a través del Bluetooth del coche</string>
+    <string name="evidence_bt_sheet_title">¿Qué dispositivo?</string>
+    <string name="evidence_bt_permission">Para ver tus dispositivos emparejados y saber cuándo se conectan, Rwilco necesita el permiso «Dispositivos cercanos».</string>
+    <string name="evidence_bt_allow">Permitir</string>
+    <string name="evidence_bt_none">No hay dispositivos emparejados. Emparéjalo antes en los ajustes de Bluetooth del móvil.</string>
+    <string name="evidence_bt_length">Cuenta</string>
+    <string name="evidence_bt_on_connect">Al conectar</string>
+    <string name="evidence_bt_at_least">Tras %1$s conectado</string>
+    <string name="evidence_bt_length_hint">Para el coche, unos minutos conectado: arrancar no es moverlo. Se mira al desconectar.</string>
+    <string name="evidence_bt_add">Añadir</string>
+    <string name="evidence_bt_row_connect">Al conectar con «%1$s»</string>
+    <string name="evidence_bt_row_for">Conectado a «%1$s» durante %2$s</string>
+    <string name="notif_reset_bluetooth">Contada como hecha: conectado a %1$s</string>
+    <string name="history_reset_bluetooth">contada como hecha al conectar con %1$s</string>
     <string name="place_means_inside">Basta con que estés allí: si ya estás cuando toque todo lo demás, suena. Y suena una vez por ronda: seguir allí no lo repite hasta que lo marques como hecho o «Vuelve» empiece otra.</string>
     <string name="place_means_outside">Basta con que no estés allí: si ya estás fuera cuando toque todo lo demás, suena. Y suena una vez por ronda: seguir fuera no lo repite hasta que lo marques como hecho o «Vuelve» empiece otra.</string>
     <string name="place_means_arriving">Tiene que verte llegar. Si ya estás allí, espera a que salgas y vuelvas.</string>
@@ -1896,6 +1911,11 @@
         <item>Los ajustes de sonido ya se pueden escuchar en condiciones: el volumen de alarma del móvil es un deslizador ahí mismo, para elegir un sonido al volumen al que va a llegar de verdad; «Oírlo en continuo» lo reproduce como lo hace un aviso a pantalla completa, una y otra vez (y se para solo a los treinta segundos); y cada uno de esos botones pasa a ser «Parar» mientras suena.</item>
     </string-array>
 
+    <string-array name="whats_new_0_218_0">
+        <item>Un dispositivo Bluetooth puede marcar una rutina: «Conectado a «Mi coche» durante 10 min» cuenta «Mover el coche» como hecha cuando el coche se desconecta, con la hora en que se desconectó. También puede contar en cuanto conecta. Si el Bluetooth se corta un momento (un túnel, una gasolinera), sigue siendo el mismo viaje.</item>
+        <item>Android Auto entra por aquí: Android no avisa a las apps de que el móvil entra en modo coche, pero sí de que se conecta el Bluetooth del coche, que es la misma señal.</item>
+        <item>Hace falta el permiso «Dispositivos cercanos». Se pide en la hoja que elige el dispositivo, y la tarjeta avisa si se quita después.</item>
+    </string-array>
     <string-array name="whats_new_0_217_0">
         <item>Las rutinas tienen una tarjeta nueva: «Se marca sola cuando…». Reúne todo lo que puede darla por hecha sin que toques nada. Los lugares marcados «cuenta como hecho» se mudan allí, y «Y además» se queda solo con las preguntas. Lo que tenías sigue funcionando igual.</item>
         <item>Otra rutina puede marcar esta: con «Lavar el coche» como prueba de «Mover el coche», al hacer la primera la segunda queda hecha sola, con el aviso discreto y «deshacer» de siempre. Va un solo paso: lo que cuenta así no se pasa a una tercera.</item>

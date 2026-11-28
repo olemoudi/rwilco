@@ -1458,6 +1458,21 @@
     <string name="evidence_trust_ask_hint">A notice asks «count it as done?» — one tap says yes, dated to when it happened. Unanswered, nothing changes.</string>
     <string name="evidence_remove_named">Remove «%1$s»</string>
     <string name="evidence_removed">Removed</string>
+    <string name="evidence_kind_bluetooth">A Bluetooth device</string>
+    <string name="evidence_kind_bluetooth_hint">The car, headphones… — and Android Auto, through the car\'s Bluetooth</string>
+    <string name="evidence_bt_sheet_title">Which device?</string>
+    <string name="evidence_bt_permission">To see your paired devices and know when they connect, Rwilco needs the «Nearby devices» permission.</string>
+    <string name="evidence_bt_allow">Allow</string>
+    <string name="evidence_bt_none">No paired devices. Pair it in the phone\'s Bluetooth settings first.</string>
+    <string name="evidence_bt_length">Counts</string>
+    <string name="evidence_bt_on_connect">On connecting</string>
+    <string name="evidence_bt_at_least">After %1$s connected</string>
+    <string name="evidence_bt_length_hint">For the car, a few minutes connected: starting the engine is not moving it. Read when it disconnects.</string>
+    <string name="evidence_bt_add">Add</string>
+    <string name="evidence_bt_row_connect">On connecting to «%1$s»</string>
+    <string name="evidence_bt_row_for">Connected to «%1$s» for %2$s</string>
+    <string name="notif_reset_bluetooth">Counted as done: connected to %1$s</string>
+    <string name="history_reset_bluetooth">counted as done by connecting to %1$s</string>
     <string name="place_means_inside">Being there is enough: if you are already there when everything else is due, it rings. And it rings once a round: staying there does not ring it again until you mark it done or «Comes back» starts a new round.</string>
     <string name="place_means_outside">Being away is enough: if you are already away when everything else is due, it rings. And it rings once a round: staying away does not ring it again until you mark it done or «Comes back» starts a new round.</string>
     <string name="place_means_arriving">It has to see you arrive. If you are already there, it waits until you leave and come back.</string>
@@ -1911,6 +1926,11 @@
         <item>The Sound settings can now be listened to properly: the phone\'s alarm volume is a slider right there, so a sound can be chosen at the level it will actually arrive at; «Oírlo en continuo» plays it the way a full-screen reminder does, round and round (and stops itself after half a minute); and every one of those buttons turns into «Parar» while it is playing.</item>
     </string-array>
 
+    <string-array name="whats_new_0_218_0">
+        <item>A Bluetooth device can mark a routine: «Connected to «My car» for 10 min» counts «Move the car» as done when the car disconnects, at the time it disconnected. It can also count the moment it connects. A short drop (a tunnel, a petrol station) is still the same drive.</item>
+        <item>Android Auto comes in this way: Android does not tell apps the phone went into car mode, but it does tell them the car\'s Bluetooth connected, which is the same signal.</item>
+        <item>It needs the «Nearby devices» permission. It is asked for in the sheet that picks the device, and the card says so if it is taken away later.</item>
+    </string-array>
     <string-array name="whats_new_0_217_0">
         <item>Routines have a new card: «Marks itself done when…». It gathers everything that can mark a routine done without a tap. The places marked «counts as done» move there, and «And also» is left with the questions alone. What you had works as before.</item>
         <item>Another routine can mark this one: with «Wash the car» as evidence for «Move the car», doing the first marks the second done by itself, with the usual quiet notice and «undo». It goes one step only: what counts that way is not passed on to a third.</item>

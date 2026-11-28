@@ -81,6 +81,8 @@ private fun Context.permissions(): DiagPermissions = DiagPermissions(
     exactAlarms = canScheduleExactAlarms(),
     overlay = canDrawOverlays(),
     usageAccess = hasUsageAccess(),
+    bluetoothConnect = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S ||
+        androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED,
     ignoresBatteryOptimisation = ignoresBatteryOptimisations(),
     backgroundRestricted = isBackgroundRestricted(),
     dnd = dndDescription(),

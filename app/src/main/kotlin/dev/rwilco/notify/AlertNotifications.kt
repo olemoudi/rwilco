@@ -439,6 +439,7 @@ object AlertNotifications {
     /** A piece of evidence that counted a routine as done, in words (0.217.0). */
     fun evidenceWords(context: Context, evidence: Evidence): String = when (evidence) {
         is Evidence.OtherRoutine -> context.getString(R.string.notif_reset_routine, evidence.text)
+        is Evidence.Bluetooth -> context.getString(R.string.notif_reset_bluetooth, evidence.name)
     }
 
     /**

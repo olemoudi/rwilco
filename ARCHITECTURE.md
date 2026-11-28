@@ -2941,6 +2941,21 @@ loud what DST and a change of zone do to a landing.
   `OtherRoutine` counted is not passed on again, so a chain written by accident cannot mark half
   the list from one tap. `EvidenceTest` pins the model, `EditorStateTest` the form,
   `RoutinePromptDeviceTest` the firing and `RoutinesTourTest` the card.
+- **A paired device as evidence** (0.218.0, B2 and B7, `Evidence.Bluetooth`, `BluetoothLinks.kt`,
+  `evidence/BluetoothLinkReceiver.kt`): "conectado al coche al menos 10 min". `ACL_CONNECTED` /
+  `ACL_DISCONNECTED` are among the few implicit broadcasts a manifest receiver still gets (and are
+  protected, so only the system sends them); **car mode is not** (`ACTION_ENTER_CAR_MODE` reaches a
+  running app only), which is why B7, Android Auto, is read through the car's Bluetooth and has no
+  kind of its own. Android says nothing about how long a link has lasted, so the receiver keeps a
+  device-only `LinkBook` (SharedPreferences, never the vault, kept only while some routine names a
+  device): open links by address, and links just closed so that one back within `LINK_BLIP` (2 min:
+  a tunnel, a petrol station) resumes its session; a session longer than `LINK_STALE` (a day) is a
+  disconnect that was missed and says nothing. `bluetoothVouches` is the decision — `minMinutes` 0
+  on connecting, otherwise on disconnecting with the session's length, dated to the disconnect —
+  and `ReminderFiring.vouchBy` the write. `BLUETOOTH_CONNECT` is asked for in the sheet that picks
+  the device (`BluetoothPickerSheet`, the paired list read off the main thread), the card says so
+  when it is missing (`BluetoothPermissionRow`), and the diagnostics' permissions line carries
+  `bluetooth=`. `BluetoothLinksTest` pins the book and the decision.
 - `ReminderScheduler` keeps one `setAlarmClock` armed per reminder — the only kind of alarm Doze
   never defers and the rate limiter never holds back — and writes the armed moment back to the
   row. **One pass at a time** (a mutex): passes come from six doors, and two side by side could

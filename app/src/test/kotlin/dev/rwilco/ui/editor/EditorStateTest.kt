@@ -868,6 +868,20 @@ class EditorStateTest {
     }
 
     @Test
+    fun `a paired device is evidence once, and picking it again changes how long it must last`() {
+        val routine = blank.withText("Mover el coche").setRecurrence(Recurrence.Since(21, RecurrenceUnit.DAYS))
+        assertEquals(EditorSheet.PickBluetooth, routine.openBluetoothPicker().sheet)
+        val car = routine.openBluetoothPicker().addBluetoothEvidence("AA:BB", "Coche", 10, "e1")
+        assertEquals(EditorSheet.None, car.sheet)
+        val again = car.addBluetoothEvidence("aa:bb", "Mi coche", 0, "e2")
+        val evidence = (again.draft.recurrence as Recurrence.Since).evidence
+        assertEquals(listOf(dev.rwilco.model.Evidence.Bluetooth("e1", "AA:BB", "Mi coche", minMinutes = 0)), evidence)
+        // A length below zero is "al conectar", never a negative wait.
+        val odd = routine.addBluetoothEvidence("CC", "Cascos", -5, "e3")
+        assertEquals(0, ((odd.draft.recurrence as Recurrence.Since).evidence.single() as dev.rwilco.model.Evidence.Bluetooth).minMinutes)
+    }
+
+    @Test
     fun `a rule that is not a question is named under a routine, and a preset from one keeps no start`() {
         val garage = Trigger.Location(40.4, -3.7, 150, Presence.OUTSIDE, "Garaje")
         val nine = Trigger.TimeOfDay(LocalTime.of(9, 0))

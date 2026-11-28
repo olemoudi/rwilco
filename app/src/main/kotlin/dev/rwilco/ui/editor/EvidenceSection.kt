@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Bluetooth
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Repeat
@@ -32,6 +33,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -105,6 +109,9 @@ internal fun EvidenceSection(
                 EvidenceRow(piece, onConfirm = { onEvidenceConfirm(piece.id, it) }, onRemove = { onRemoveEvidence(piece.id) })
             }
         }
+        // A device is only heard with the permission; taken away in system settings, the row
+        // would go on saying something nothing listens for. Said here, where it is written.
+        if (evidence.any { it is Evidence.Bluetooth }) BluetoothPermissionRow()
         if (places.isNotEmpty() || evidence.isNotEmpty()) Spacer(Modifier.height(spacing.sm))
         OutlinedButton(
             onClick = onAdd,
@@ -182,27 +189,132 @@ private fun EvidenceKeycap(icon: ImageVector, tint: androidx.compose.ui.graphics
 @Composable
 internal fun evidenceTitle(evidence: Evidence): String = when (evidence) {
     is Evidence.OtherRoutine -> stringResource(R.string.evidence_routine_row, evidence.text)
+    is Evidence.Bluetooth ->
+        if (evidence.minMinutes <= 0) stringResource(R.string.evidence_bt_row_connect, evidence.name)
+        else stringResource(R.string.evidence_bt_row_for, evidence.name, minutesWords(evidence.minMinutes))
 }
+
+/** A length in minutes, in the words the app's chips use: "45 min", "2 h". */
+@Composable
+internal fun minutesWords(minutes: Int): String =
+    if (minutes % 60 == 0) stringResource(R.string.countdown_hours, minutes / 60) else stringResource(R.string.countdown_minutes, minutes)
 
 private fun evidenceIcon(evidence: Evidence): ImageVector = when (evidence) {
     is Evidence.OtherRoutine -> Icons.Outlined.Repeat
+    is Evidence.Bluetooth -> Icons.Outlined.Bluetooth
 }
 
 /** Another routine wears the routines' own colour; the rest stay neutral, as the app's own things do. */
 @Composable
 private fun evidenceTint(evidence: Evidence): androidx.compose.ui.graphics.Color = when (evidence) {
     is Evidence.OtherRoutine -> routineColor()
+    is Evidence.Bluetooth -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
 /** «¿Qué la marca hecha?»: the kinds of evidence a routine can be given. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun EvidenceKindSheet(onPlace: () -> Unit, onRoutine: () -> Unit, onDismiss: () -> Unit) {
+internal fun EvidenceKindSheet(onPlace: () -> Unit, onRoutine: () -> Unit, onBluetooth: () -> Unit, onDismiss: () -> Unit) {
     PickerSheet(title = stringResource(R.string.evidence_sheet_title), onDismiss = onDismiss) {
-        PickerRow(Icons.Outlined.Place, stringResource(R.string.evidence_kind_place), stringResource(R.string.evidence_kind_place_hint), onPlace)
-        PickerRow(Icons.Outlined.Repeat, stringResource(R.string.evidence_kind_routine), stringResource(R.string.evidence_kind_routine_hint), onRoutine)
+        PickerRow(Icons.Outlined.Place, stringResource(R.string.evidence_kind_place), stringResource(R.string.evidence_kind_place_hint), onClick = onPlace)
+        PickerRow(Icons.Outlined.Repeat, stringResource(R.string.evidence_kind_routine), stringResource(R.string.evidence_kind_routine_hint), onClick = onRoutine)
+        PickerRow(Icons.Outlined.Bluetooth, stringResource(R.string.evidence_kind_bluetooth), stringResource(R.string.evidence_kind_bluetooth_hint), onClick = onBluetooth)
     }
 }
+
+/** A paired device, by its name and address: what the sheet offers. */
+data class PairedDevice(val address: String, val name: String)
+
+/** The lengths a Bluetooth session can be asked to reach; 0 is "al conectar". */
+private val LINK_MINUTES = listOf(0, 5, 10, 20, 30, 60)
+
+/** What a new device counts after: a few minutes, which is what a car needs. */
+private const val DEFAULT_LINK_MINUTES = 5
+
+/**
+ * «¿Qué dispositivo?»: the permission first when it is missing, then the paired devices, then how
+ * long the link has to last. Asked here and nowhere else, because this is the only thing that
+ * needs it.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+internal fun BluetoothPickerSheet(onPick: (PairedDevice, Int) -> Unit, onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val spacing = Tokens.spacing
+    var granted by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(context.hasBluetoothConnect()) }
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted = it }
+    var devices by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<List<PairedDevice>?>(null) }
+    androidx.compose.runtime.LaunchedEffect(granted) {
+        if (granted) devices = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { context.pairedDevices() }
+    }
+    var chosen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    var minutes by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(DEFAULT_LINK_MINUTES) }
+    PickerSheet(title = stringResource(R.string.evidence_bt_sheet_title), onDismiss = onDismiss) {
+        if (!granted) {
+            Text(stringResource(R.string.evidence_bt_permission), style = MaterialTheme.typography.bodyMedium)
+            androidx.compose.material3.Button(
+                onClick = { ask.launch(android.Manifest.permission.BLUETOOTH_CONNECT) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = Tokens.sizes.control),
+            ) { Text(stringResource(R.string.evidence_bt_allow)) }
+            return@PickerSheet
+        }
+        val list = devices ?: return@PickerSheet
+        if (list.isEmpty()) {
+            Text(stringResource(R.string.evidence_bt_none), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            return@PickerSheet
+        }
+        for (device in list) {
+            PickerRow(Icons.Outlined.Bluetooth, device.name, device.address.takeIf { device.address == chosen }, selected = device.address == chosen) { chosen = device.address }
+        }
+        val picked = list.firstOrNull { it.address == chosen } ?: return@PickerSheet
+        Spacer(Modifier.height(spacing.sm))
+        Text(stringResource(R.string.evidence_bt_length), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            for (length in LINK_MINUTES) {
+                PresetChip(
+                    label = if (length == 0) stringResource(R.string.evidence_bt_on_connect) else stringResource(R.string.evidence_bt_at_least, minutesWords(length)),
+                    selected = length == minutes,
+                    onClick = { minutes = length },
+                )
+            }
+        }
+        Text(stringResource(R.string.evidence_bt_length_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        androidx.compose.material3.Button(
+            onClick = { onPick(picked, minutes) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = Tokens.sizes.primary),
+        ) { Text(stringResource(R.string.evidence_bt_add), style = MaterialTheme.typography.titleMedium) }
+    }
+}
+
+/** The permission's sentence and its button, while it is missing; nothing once it is granted. */
+@Composable
+private fun BluetoothPermissionRow() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var granted by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(context.hasBluetoothConnect()) }
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted = it }
+    if (granted) return
+    Column(Modifier.padding(top = Tokens.spacing.sm), verticalArrangement = Arrangement.spacedBy(Tokens.spacing.xs)) {
+        Text(stringResource(R.string.evidence_bt_permission), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        androidx.compose.material3.TextButton(
+            onClick = { ask.launch(android.Manifest.permission.BLUETOOTH_CONNECT) },
+            modifier = Modifier.heightIn(min = Tokens.sizes.touch),
+        ) { Text(stringResource(R.string.evidence_bt_allow)) }
+    }
+}
+
+private fun android.content.Context.hasBluetoothConnect(): Boolean =
+    android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S ||
+        androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+/** The phone's paired devices, by name; empty with no adapter or no permission. Off the main thread: it is a binder call. */
+@android.annotation.SuppressLint("MissingPermission")
+private fun android.content.Context.pairedDevices(): List<PairedDevice> = runCatching {
+    val adapter = getSystemService(android.bluetooth.BluetoothManager::class.java)?.adapter ?: return emptyList()
+    adapter.bondedDevices.orEmpty().map { PairedDevice(it.address, it.name ?: it.address) }.sortedBy { it.name.lowercase() }
+}.getOrDefault(emptyList())
 
 /** «¿Qué rutina cuenta también?»: the other routines, by their words. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -252,7 +364,7 @@ private fun PickerSheet(title: String, onDismiss: () -> Unit, content: @Composab
 }
 
 @Composable
-private fun PickerRow(icon: ImageVector, title: String, hint: String?, onClick: () -> Unit) {
+private fun PickerRow(icon: ImageVector, title: String, hint: String?, selected: Boolean = false, onClick: () -> Unit) {
     val haptics = Tokens.haptics
     val spacing = Tokens.spacing
     val scheme = MaterialTheme.colorScheme
@@ -262,8 +374,8 @@ private fun PickerRow(icon: ImageVector, title: String, hint: String?, onClick: 
             onClick()
         },
         shape = MaterialTheme.shapes.medium,
-        color = scheme.surfaceContainerHigh,
-        border = BorderStroke(Tokens.strokes.edge, scheme.outlineVariant),
+        color = if (selected) scheme.surfaceContainerHighest else scheme.surfaceContainerHigh,
+        border = BorderStroke(Tokens.strokes.edge, if (selected) scheme.outline else scheme.outlineVariant),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
