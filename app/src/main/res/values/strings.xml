@@ -476,6 +476,11 @@
     <string name="recur_contact_note">Counted from the last time you spoke. Once that long has passed you are told in your next window, without a sound.</string>
     <string name="editor_net_contact_note">If you leave the card unanswered, it comes back the next day at the same time, again without a sound.</string>
     <string name="editor_preview">Preview the alert</string>
+    <string name="editor_copy_link">Copy as a link</string>
+    <string name="editor_link_copied">Link copied: whoever opens it gets this reminder ready to save</string>
+    <string name="link_partial">Part of this link could not be read by this version. Check it before saving.</string>
+    <string name="link_too_new">This link is from a newer version of Rwilco. Update the app to open it.</string>
+    <string name="link_unreadable">This link does not carry a reminder Rwilco can read.</string>
     <string name="editor_delete">Delete reminder</string>
     <string name="editor_tags_title">Tags</string>
     <string name="editor_new_tag">New tag</string>
@@ -2001,6 +2006,10 @@
         <item>The Sound settings can now be listened to properly: the phone\'s alarm volume is a slider right there, so a sound can be chosen at the level it will actually arrive at; «Oírlo en continuo» plays it the way a full-screen reminder does, round and round (and stops itself after half a minute); and every one of those buttons turns into «Parar» while it is playing.</item>
     </string-array>
 
+    <string-array name="whats_new_0_225_0">
+        <item>Reminders by link. A rwilco://new link (from a web page, a QR code or another app) opens the editor with the reminder already written: dates, places, repeats, routines, alerts. Nothing is saved until you tap Save. How to make these links is in docs/link-protocol.md in the repository.</item>
+        <item>The link icon at the top of the editor copies the reminder on screen as one of those links, to send it, or to turn it into a QR code.</item>
+    </string-array>
     <string-array name="whats_new_0_224_0">
         <item>Less battery. The Bluetooth listener is only on while some routine uses a device; before, it woke the app for every earbud or watch that connected. The widget no longer wakes the phone every half hour: it updates on every change and once at midnight. The hourly look at apps and calls is only booked with the permission it needs. Physical activity is no longer registered again every time the app starts.</item>
         <item>Fixed: on Android 10 to 12L, a Bluetooth connection could close the app.</item>

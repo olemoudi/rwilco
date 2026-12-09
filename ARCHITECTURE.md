@@ -4613,6 +4613,32 @@ loud what DST and a change of zone do to a landing.
   end of its window, a legacy pair of hours resting on the first one's calendar, the skip count
   on Home's and Routines' sheets.
 
+## Links in (`rwilco://new`, 0.225.0)
+
+A reminder can be handed to the app as a link, `rwilco://new?r=<payload>`, from a page, a QR code
+or another app; the protocol other apps build against is `docs/link-protocol.md`, and
+`LinkProtocolDocTest` reads every example in it so the document cannot drift from the code.
+
+- **The payload is the model's own JSON** (`LinkedReminder`, `ReminderLinks.kt`): text, tags,
+  rules, match, actions, recurrence and deadline in the shapes and frozen discriminators
+  `ReminderCodec` stores, base64url (or plain, percent-encoded). So every arrangement the editor
+  can make is one a link can carry, and the model grows without the protocol having to. It carries
+  `v` (`LINK_VERSION`); a later one is refused whole (`LinkReading.TooNew`), never guessed at.
+- **A link never writes anything.** `Destinations` turns a `VIEW` of `rwilco://new` into a landing,
+  `RwilcoApp` reads it off the main thread and opens the editor on it through the same door a
+  dictation that needs looking at uses (`linkFormJson` → `Routes.Editor.spokenForm` →
+  `SavedEditor`); Guardar is the person's. Any page or app can send one, and an alarm somebody
+  never saw being set is the thing this app must not do.
+- **Read whole or in pieces.** A strict decode first; failing that, field by field through the
+  codec's tolerant reads, and the editor is opened on what survived with a snackbar saying part of
+  the link was left out (`LinkReading.Read.partial`). Evidence is tolerant wherever it is read, so
+  its losses are counted separately.
+- **A place by label.** A `location` or `at_place` with no `lat` is the saved place of that label
+  (case-insensitive), its circle and its key; no such place costs that rule, said the same way.
+- A link describes a shape, not a past: a countdown is read and written without its start, and
+  «Copiar como enlace» (`EditorUiState.toLink`) drops a routine's `startsAt` as a preset does.
+  Contacts are not offered a link: their cadence and slots are this phone's list.
+
 ## Backup (the vault)
 
 `vault/`, optional and off by default; with it off nothing here runs and nothing leaves the

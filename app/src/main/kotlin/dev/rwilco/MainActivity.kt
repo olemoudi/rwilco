@@ -95,7 +95,7 @@ class MainActivity : ComponentActivity() {
         requestedDestination.value = destinationOf(intent)
     }
 
-    /** A notification's extra, the launcher shortcut, or a shared line of text (see [Destinations]). */
+    /** A notification's extra, the launcher shortcut, a shared line of text or a link (see [Destinations]). */
     private fun destinationOf(intent: Intent): String? =
         Destinations.of(
             intent.action,
@@ -105,6 +105,8 @@ class MainActivity : ComponentActivity() {
             intent.getStringExtra(PresetShortcuts.EXTRA_PRESET_ID),
             // Where a browser puts the page's title: a shared link used to arrive as a bare URL.
             subject = intent.getStringExtra(Intent.EXTRA_SUBJECT),
+            // A rwilco://new link, from a page, a QR code or another app (0.225.0).
+            data = intent.dataString,
         )
 
     override fun onStart() {

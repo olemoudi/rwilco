@@ -1,9 +1,12 @@
 package dev.rwilco
 
+import dev.rwilco.model.ReminderLinks
+
 /**
  * Where an intent wants the app to land, worked out from the intent's parts alone so it can be
- * tested without one: a notification's own extra, the launcher shortcut, or a line of text
- * shared from another app — which becomes a new reminder with that line as its words.
+ * tested without one: a notification's own extra, the launcher shortcut, a line of text
+ * shared from another app — which becomes a new reminder with that line as its words — or a
+ * `rwilco://new` link, which becomes a whole one waiting for Guardar (`ReminderLinks`).
  */
 object Destinations {
     /** The launcher shortcut's action: a blank reminder, straight into the form. */
@@ -17,6 +20,8 @@ object Destinations {
     private const val NEW_TEXT_PREFIX = "new:"
     private const val PRESET_PREFIX = "preset:"
     private const val ACTION_SEND = "android.intent.action.SEND"
+    private const val ACTION_VIEW = "android.intent.action.VIEW"
+    private const val LINK_PREFIX = "link:"
 
     fun of(
         action: String?,
@@ -26,12 +31,15 @@ object Destinations {
         presetId: String? = null,
         /** `EXTRA_SUBJECT`: where a browser puts the page's title, beside the link and not in it. */
         subject: String? = null,
+        /** `Intent.getDataString()`: a `rwilco://new` link opened from anywhere. */
+        data: String? = null,
     ): String? = when {
         extraDestination != null -> extraDestination
         action == ACTION_NEW -> NEW
         action == ACTION_DICTATE -> DICTATE
         action == ACTION_PRESET && !presetId.isNullOrBlank() -> PRESET_PREFIX + presetId
         action == ACTION_SEND && type?.startsWith("text/") == true && !sharedText.isNullOrBlank() -> NEW_TEXT_PREFIX + sharedWords(sharedText, subject)
+        action == ACTION_VIEW && ReminderLinks.isLink(data) -> LINK_PREFIX + data
         else -> null
     }
 
@@ -64,4 +72,8 @@ object Destinations {
     /** The words a shared line asks the new reminder to start with, or null for any other landing. */
     fun sharedTextIn(destination: String?): String? =
         destination?.takeIf { it.startsWith(NEW_TEXT_PREFIX) }?.removePrefix(NEW_TEXT_PREFIX)
+
+    /** The `rwilco://new` link a landing carries, or null for any other landing. */
+    fun linkIn(destination: String?): String? =
+        destination?.takeIf { it.startsWith(LINK_PREFIX) }?.removePrefix(LINK_PREFIX)
 }

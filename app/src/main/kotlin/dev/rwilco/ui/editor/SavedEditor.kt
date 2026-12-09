@@ -4,6 +4,7 @@ import dev.rwilco.data.ReminderEntity
 import dev.rwilco.data.toDomain
 import dev.rwilco.data.toEntity
 import dev.rwilco.model.Action
+import dev.rwilco.model.LinkedReminder
 import dev.rwilco.model.Reminder
 import dev.rwilco.model.ReminderCodec
 import dev.rwilco.model.Spoken
@@ -80,6 +81,29 @@ fun spokenFormJson(spoken: Spoken, actions: Set<Action>, now: Instant): String {
         createdAt = now,
         updatedAt = now,
         deadline = spoken.deadline,
+    ).toEntity()
+    return ReminderCodec.json.encodeToString(SavedEditor.serializer(), SavedEditor(row))
+}
+
+/**
+ * A reminder handed over by a `rwilco://new` link (0.225.0, `ReminderLinks`), as the form to open
+ * on: the same shape a dictation that needs looking at opens with, and for the same reason —
+ * nothing is written until Guardar. [actions] are the link's own, or the phone's defaults when it
+ * left them to the phone.
+ */
+fun linkFormJson(link: LinkedReminder, actions: Set<Action>, now: Instant): String {
+    val row = Reminder(
+        id = "",
+        text = link.text,
+        tags = link.tags,
+        rules = link.rules,
+        recurrence = link.recurrence,
+        ruleMatch = link.match,
+        actions = actions,
+        status = Status.ACTIVE,
+        createdAt = now,
+        updatedAt = now,
+        deadline = link.deadline,
     ).toEntity()
     return ReminderCodec.json.encodeToString(SavedEditor.serializer(), SavedEditor(row))
 }

@@ -472,6 +472,11 @@
     <string name="recur_contact_note">Cuenta desde la última vez que hablasteis. Cuando pasa ese tiempo te aviso en tu próxima franja, sin sonido.</string>
     <string name="editor_net_contact_note">Si no contestas el aviso, vuelve al día siguiente a la misma hora, también sin sonido.</string>
     <string name="editor_preview">Previsualizar el aviso</string>
+    <string name="editor_copy_link">Copiar como enlace</string>
+    <string name="editor_link_copied">Enlace copiado: quien lo abra tendrá este recordatorio listo para guardar</string>
+    <string name="link_partial">Esta versión no ha podido leer parte del enlace. Revísalo antes de guardar.</string>
+    <string name="link_too_new">Este enlace es de una versión más nueva de Rwilco. Actualiza la app para abrirlo.</string>
+    <string name="link_unreadable">Este enlace no trae ningún recordatorio que Rwilco pueda leer.</string>
     <string name="editor_delete">Eliminar recordatorio</string>
     <string name="editor_tags_title">Etiquetas</string>
     <string name="editor_new_tag">Nueva etiqueta</string>
@@ -1986,6 +1991,10 @@
         <item>Los ajustes de sonido ya se pueden escuchar en condiciones: el volumen de alarma del móvil es un deslizador ahí mismo, para elegir un sonido al volumen al que va a llegar de verdad; «Oírlo en continuo» lo reproduce como lo hace un aviso a pantalla completa, una y otra vez (y se para solo a los treinta segundos); y cada uno de esos botones pasa a ser «Parar» mientras suena.</item>
     </string-array>
 
+    <string-array name="whats_new_0_225_0">
+        <item>Recordatorios por enlace. Un enlace rwilco://new (de una web, un QR u otra app) abre el editor con el recordatorio ya escrito: fechas, lugares, repeticiones, rutinas y avisos. No se guarda nada hasta que pulsas Guardar. Cómo crear esos enlaces está en docs/link-protocol.md, en el repositorio.</item>
+        <item>El icono de enlace de arriba del editor copia como uno de esos enlaces el recordatorio que tienes en pantalla, para enviarlo o convertirlo en un QR.</item>
+    </string-array>
     <string-array name="whats_new_0_224_0">
         <item>Menos batería. El aviso de Bluetooth solo se activa mientras alguna rutina usa un dispositivo; antes despertaba la app con cada auricular o reloj que se conectaba. El widget ya no despierta el móvil cada media hora: se actualiza con cada cambio y una vez a medianoche. La revisión horaria de apps y llamadas solo se programa con el permiso que necesita. La actividad física ya no se vuelve a registrar cada vez que la app arranca.</item>
         <item>Arreglado: en Android 10 a 12L, una conexión Bluetooth podía cerrar la app.</item>

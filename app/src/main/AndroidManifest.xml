@@ -115,6 +115,14 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <!-- rwilco://new?r=… : a whole reminder handed over by a page, a QR code or another app,
+                 opened on the editor and written only on Guardar. See docs/link-protocol.md. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="rwilco" android:host="new" />
+            </intent-filter>
             <!-- Hold the launcher icon: "Nuevo". -->
             <meta-data
                 android:name="android.app.shortcuts"

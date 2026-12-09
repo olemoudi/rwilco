@@ -49,6 +49,7 @@ import androidx.compose.material.icons.outlined.PlayArrow
 import dev.rwilco.model.resetsRoutine
 import dev.rwilco.model.voucherKeyOf
 import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -125,6 +126,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import dev.rwilco.ui.components.LocalSnackbar
+import dev.rwilco.model.ReminderLinks
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import dev.rwilco.model.upcomingMoments
 import dev.rwilco.model.NextFire
 import dev.rwilco.model.Recurrence
@@ -176,6 +180,8 @@ fun EditorScreen(
     val focusManager = LocalFocusManager.current
     val haptics = Tokens.haptics
     val snackbar = LocalSnackbar.current
+    val clipboard = LocalClipboardManager.current
+    val linkCopiedMessage = stringResource(R.string.editor_link_copied)
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
     // Bumped when a refused save wants the words: TextSection takes it as a key to focus on.
@@ -389,6 +395,15 @@ fun EditorScreen(
                         {
                             focusManager.clearFocus()
                             viewModel.setPreviewing(true)
+                        }
+                    },
+                    // The form as a rwilco://new link (0.225.0): its shape, for another phone, a QR
+                    // code or a note. Not on a contact, whose cadence and slots are this phone's
+                    // own list and mean nothing written down anywhere else.
+                    onCopyLink = if (!state.loaded || contact) null else {
+                        {
+                            clipboard.setText(AnnotatedString(ReminderLinks.write(state.toLink())))
+                            snackbar.show(linkCopiedMessage)
                         }
                     },
                     onDelete = if (!state.loaded || (state.isNew && state.editingPreset == null)) null else viewModel::delete,
@@ -1083,6 +1098,7 @@ private fun EditorTopBar(
     title: String,
     onBack: () -> Unit,
     onPreview: (() -> Unit)?,
+    onCopyLink: (() -> Unit)?,
     onDelete: (() -> Unit)?,
     deleteDescription: String,
 ) {
@@ -1110,6 +1126,11 @@ private fun EditorTopBar(
             if (onPreview != null) {
                 IconButton(onClick = onPreview) {
                     Icon(Icons.Outlined.Visibility, contentDescription = stringResource(R.string.editor_preview))
+                }
+            }
+            if (onCopyLink != null) {
+                IconButton(onClick = onCopyLink) {
+                    Icon(Icons.Outlined.Link, contentDescription = stringResource(R.string.editor_copy_link))
                 }
             }
             if (onDelete != null) {

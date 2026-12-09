@@ -34,6 +34,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import dev.rwilco.model.Closeness
 import dev.rwilco.model.ContactKind
+import dev.rwilco.model.LinkReading
+import dev.rwilco.model.Recurrence
+import dev.rwilco.model.ReminderLinks
 import dev.rwilco.MainActivity
 import dev.rwilco.R
 import dev.rwilco.RwilcoApplication
@@ -51,6 +54,7 @@ import dev.rwilco.ui.routines.RoutinesScreen
 import dev.rwilco.ui.routines.RoutinesViewModel
 import dev.rwilco.ui.editor.EditorScreen
 import dev.rwilco.ui.editor.EditorViewModel
+import dev.rwilco.ui.editor.linkFormJson
 import dev.rwilco.ui.home.HomeScreen
 import dev.rwilco.ui.home.HomeViewModel
 import dev.rwilco.ui.home.JustDeleted
@@ -63,7 +67,11 @@ import dev.rwilco.ui.settings.SettingsViewModel
 import dev.rwilco.ui.settings.WatchLogScreen
 import dev.rwilco.ui.settings.WhatsNewSheet
 import dev.rwilco.ui.theme.Tokens
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import dev.rwilco.Destinations
 
 @Composable
@@ -81,6 +89,9 @@ fun RwilcoApp(
     val scope = rememberCoroutineScope()
     val diagnosticsCopied = stringResource(R.string.home_diagnostics_copied)
     val diagnosticsFailed = stringResource(R.string.home_diagnostics_failed)
+    val linkPartialMessage = stringResource(R.string.link_partial)
+    val linkTooNewMessage = stringResource(R.string.link_too_new)
+    val linkUnreadableMessage = stringResource(R.string.link_unreadable)
     val motion = Tokens.motion
     // What a held button dims the screen with. At the root because that is what it covers.
     val holdOverlay = remember { HoldOverlayState() }
@@ -103,6 +114,7 @@ fun RwilcoApp(
         val reminderId = MainActivity.reminderIdIn(requestedDestination)
         val sharedText = Destinations.sharedTextIn(requestedDestination)
         val presetId = Destinations.presetIdIn(requestedDestination)
+        val link = Destinations.linkIn(requestedDestination)
         fun <T : Any> open(route: T) = navController.navigate(route) {
             popUpTo(Routes.Home) { inclusive = false }
             launchSingleTop = true
@@ -124,6 +136,34 @@ fun RwilcoApp(
             }
             sharedText != null -> {
                 open(Routes.Editor(sharedText = sharedText))
+                onDestinationConsumed()
+            }
+            // A rwilco://new link (0.225.0): the editor, filled in, and nothing written until
+            // Guardar. Read off the main thread against the saved places — a place can be named
+            // by its label alone — and in the screen's own scope: consuming the destination
+            // restarts this effect, which would cancel a read still under way.
+            link != null -> {
+                scope.launch {
+                    val current = app.settings.filterNotNull().first()
+                    val reading = withContext(Dispatchers.Default) { ReminderLinks.read(link, current.savedPlaces) }
+                    // Back on the main thread by name: a NavController may only be touched from
+                    // there, and what a read resumes on is the composition's dispatcher, which is
+                    // not the main thread everywhere (the Compose test clock's is not, and a
+                    // navigation from a worker left a back-stack entry that crashed the
+                    // activity's destruction).
+                    withContext(Dispatchers.Main) {
+                        when (reading) {
+                            is LinkReading.Read -> {
+                                val linked = reading.reminder
+                                val actions = linked.actions ?: if (linked.recurrence is Recurrence.Since) current.routineActions else current.defaultActions
+                                open(Routes.Editor(spokenForm = linkFormJson(linked, actions, app.clock.instant())))
+                                if (reading.partial) snackbar.show(linkPartialMessage)
+                            }
+                            is LinkReading.TooNew -> snackbar.show(linkTooNewMessage)
+                            LinkReading.Unreadable -> snackbar.show(linkUnreadableMessage)
+                        }
+                    }
+                }
                 onDestinationConsumed()
             }
             requestedDestination == MainActivity.DESTINATION_SETTINGS -> {

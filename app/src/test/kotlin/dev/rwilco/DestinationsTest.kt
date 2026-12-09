@@ -76,4 +76,17 @@ class DestinationsTest {
         assertNull(Destinations.sharedTextIn("reminder:abc"))
         assertNull(Destinations.sharedTextIn(null))
     }
+
+    @Test
+    fun `a rwilco new link lands on its own, and nothing else that is viewed does`() {
+        val link = "rwilco://new?r=eyJ0ZXh0IjoiSG9sYSJ9"
+        val destination = Destinations.of("android.intent.action.VIEW", null, null, null, data = link)
+        assertEquals(link, Destinations.linkIn(destination))
+        assertNull(Destinations.sharedTextIn(destination))
+        assertNull(Destinations.of("android.intent.action.VIEW", null, null, null, data = "https://example.com"))
+        assertNull(Destinations.of("android.intent.action.VIEW", null, null, null, data = "rwilco://nudge/abc"))
+        // A link riding on another action is not opened as one.
+        assertNull(Destinations.linkIn(Destinations.of(Destinations.ACTION_NEW, null, null, null, data = link)))
+        assertNull(Destinations.linkIn("reminder:abc"))
+    }
 }

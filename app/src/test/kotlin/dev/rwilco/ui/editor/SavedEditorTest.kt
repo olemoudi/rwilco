@@ -146,4 +146,41 @@ class SavedEditorTest {
         assertEquals(setOf(Action.NOTIFICATION, Action.FULL_SCREEN), back.draft.actions)
         assertFalse(back.asPreset)
     }
+
+    @Test
+    fun `a link opens on the form it describes, and copying that form gives the same link back`() {
+        val draft = Draft(
+            text = "Comprar pan",
+            tags = listOf("compra"),
+            rules = listOf(TriggerRule(home, conditions = listOf(evenings)), TriggerRule(Trigger.Countdown(30))),
+            ruleMatch = RuleMatch.ALL,
+            recurrence = Recurrence.Calendar(mondays),
+            actions = setOf(Action.NOTIFICATION),
+            deadline = Deadline.Window(LocalTime.of(18, 0), LocalTime.of(22, 0)),
+        )
+        val link = form(draft).toLink()
+        val opened = savedEditorOf(linkFormJson(link, link.actions!!, now), zone)!!
+        assertEquals(draft, opened.draft)
+        assertFalse(opened.asPreset)
+        assertEquals(link, form(opened.draft).toLink())
+    }
+
+    @Test
+    fun `a preset's link carries the words its reminders start with, not its name`() {
+        val preset = form(Draft(text = "La compra"), asPreset = true, presetText = " pan y café ")
+        assertEquals("pan y café", preset.toLink().text)
+    }
+
+    @Test
+    fun `a routine's link keeps its span and not the day this one began`() {
+        val routine = form(Draft(text = "Regar", recurrence = Recurrence.Since(4, RecurrenceUnit.DAYS, startsAt = now)))
+        assertEquals(Recurrence.Since(4, RecurrenceUnit.DAYS), routine.toLink().recurrence)
+    }
+
+    @Test
+    fun `a link that left the actions to the phone opens on the ones it is given`() {
+        val link = dev.rwilco.model.LinkedReminder(text = "Algo")
+        val opened = savedEditorOf(linkFormJson(link, setOf(Action.VIBRATE), now), zone)!!
+        assertEquals(setOf(Action.VIBRATE), opened.draft.actions)
+    }
 }

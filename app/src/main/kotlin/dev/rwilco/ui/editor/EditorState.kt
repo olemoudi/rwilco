@@ -1,6 +1,7 @@
 package dev.rwilco.ui.editor
 
 import dev.rwilco.model.DayTiming
+import dev.rwilco.model.LinkedReminder
 import dev.rwilco.model.OFFERED_KINDS
 import dev.rwilco.model.dayTimingOf
 import dev.rwilco.model.Action
@@ -471,6 +472,22 @@ fun EditorUiState.toPreset(id: String, now: Instant, existing: Preset?, others: 
     uses = existing?.uses ?: 0,
     lastUsedAt = existing?.lastUsedAt,
     createdAt = existing?.createdAt ?: now,
+)
+
+/**
+ * The form as a `rwilco://new` link (0.225.0, «Copiar enlace»): its shape, the way a preset keeps
+ * one — a countdown's length and not its start (`ReminderLinks.write` sees to that), a routine's
+ * span and not the day this one began. On a preset the words are the ones its reminders start
+ * with, not its name: the name labels a button on this phone, and the link is a reminder.
+ */
+fun EditorUiState.toLink(): LinkedReminder = LinkedReminder(
+    text = (if (asPreset) presetText else draft.text).trim(),
+    tags = draft.tags,
+    rules = draft.rules,
+    match = draft.ruleMatch,
+    actions = draft.actions,
+    recurrence = (draft.recurrence as? Recurrence.Since)?.copy(startsAt = null) ?: draft.recurrence,
+    deadline = draft.deadline,
 )
 
 fun EditorUiState.withText(text: String): EditorUiState =
