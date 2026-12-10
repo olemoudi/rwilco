@@ -115,11 +115,18 @@ fun AlertStackScreen(
     /** Whether it is making a noise right this second; see [SilenceRow]. */
     ringing: Boolean = false,
     onSilence: () -> Unit = {},
+    /**
+     * Every strip's words covered (the privacy guard, 0.226.0): one veil for the screen, as there
+     * is one guard for it, and a tap on any strip's words lifts it from all of them — the person
+     * has decided to look at this screen, not at one line of it.
+     */
+    veiled: Boolean = false,
+    onUnveil: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     val spacing = Tokens.spacing
     val locale = currentLocale()
-    val guard = rememberPressGuard(items.map { it.id })
+    val guard = rememberPressGuard(items.map { it.id }, veiled = veiled)
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -150,14 +157,14 @@ fun AlertStackScreen(
                 Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                     for (item in items) {
                         key(item.id) {
-                            Strip(item, guard, onDone, onSnooze, onView, snoozes, customMinutes, Modifier.weight(1f))
+                            Strip(item, guard, onDone, onSnooze, onView, snoozes, customMinutes, veiled, onUnveil, Modifier.weight(1f))
                         }
                     }
                 }
             } else {
                 LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                     items(items, key = { it.id }) { item ->
-                        Strip(item, guard, onDone, onSnooze, onView, snoozes, customMinutes, Modifier.animateItem().heightIn(min = STRIP_MIN_HEIGHT))
+                        Strip(item, guard, onDone, onSnooze, onView, snoozes, customMinutes, veiled, onUnveil, Modifier.animateItem().heightIn(min = STRIP_MIN_HEIGHT))
                     }
                 }
             }
@@ -242,7 +249,7 @@ private fun AllRow(guard: PressGuard, snoozes: List<SnoozeOffer>, customMinutes:
         Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Surface(
                 onClick = { snoozingAll = !snoozingAll },
-                enabled = guard.armed,
+                enabled = guard.answers,
                 shape = MaterialTheme.shapes.medium,
                 color = if (snoozingAll) scheme.surfaceContainerHighest else scheme.surfaceContainerHigh,
                 border = BorderStroke(Tokens.strokes.control, scheme.outline),
@@ -273,6 +280,8 @@ private fun Strip(
     onView: (String) -> Unit,
     snoozes: List<SnoozeOffer>,
     customMinutes: Int,
+    veiled: Boolean,
+    onUnveil: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -281,8 +290,9 @@ private fun Strip(
     val content = item.content
     val viewLabel = stringResource(R.string.alert_view)
     // Named after its own reminder, the way Home's pencils are: three strips are three "Ver"s,
-    // and a screen reader hearing the verb alone cannot tell which reminder it would open.
-    val viewThis = stringResource(R.string.alert_view_one, content.text)
+    // and a screen reader hearing the verb alone cannot tell which reminder it would open —
+    // except while the words are covered, when saying them is what the cover is there to stop.
+    val viewThis = if (veiled) viewLabel else stringResource(R.string.alert_view_one, content.text)
     val snoozeVerb = stringResource(R.string.alert_snooze)
     val snoozedWord = stringResource(R.string.alert_snoozed)
     val doneLabel = stringResource(R.string.alert_done)
@@ -304,7 +314,7 @@ private fun Strip(
                         color = scheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).coveredWhile(veiled),
                     )
                 }
             }
@@ -321,7 +331,10 @@ private fun Strip(
             // squeezed by "Silenciar" on a phone of ordinary height, had less than one line's
             // room and still cut its words; smaller words on a fuller screen are fine, cut ones
             // are not.
-            Column(Modifier.fillMaxWidth().weight(1f)) {
+            // Covered, a strip has room for the line alone: no bars ([VeiledWords]).
+            if (veiled) {
+                VeiledWords(onUnveil = onUnveil, bars = 0, modifier = Modifier.fillMaxWidth().weight(1f))
+            } else Column(Modifier.fillMaxWidth().weight(1f)) {
                 BasicText(
                     text = content.text.ifBlank { stringResource(R.string.alert_empty_text) },
                     style = MaterialTheme.typography.headlineMedium.scalingLineHeight().copy(color = scheme.onBackground),
@@ -358,7 +371,7 @@ private fun Strip(
                         .heightIn(min = Tokens.sizes.touch)
                         .clip(MaterialTheme.shapes.medium)
                         .asleepUntilArmed(guard)
-                        .clickable(enabled = guard.armed, role = Role.Button) {
+                        .clickable(enabled = guard.answers, role = Role.Button) {
                             haptics.perform(HapticFeedbackType.ContextClick)
                             onView(item.id)
                         }

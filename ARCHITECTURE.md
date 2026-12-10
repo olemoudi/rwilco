@@ -2330,6 +2330,21 @@ loud what DST and a change of zone do to a landing.
   gesture, and the hold is now the one length the whole app has. `AlertGuardTest` stops the test clock to prove a press begun
   during the countdown counts for nothing however long it is kept, and that a tap does nothing
   but bring up the hint; the other alert tests answer through `holdToAnswer` (`Holds.kt`).
+- **The privacy guard covers the words** (0.226.0, `AppSettings.alertPrivacy`, off by default;
+  `ui/alert/Veil.kt`). For a phone that rings in company: the full-screen alert — single or
+  strips — comes up with fixed bars and "toca para leer" where the words are (the same bars for
+  every reminder, so their shape says nothing; not a blur, which is a no-op on API 29–30), and
+  everything else that would tell them away is kept in its place but neither drawn nor read out
+  (`coveredWhile`: the "suena por" line, which names places, and the words' own call/link rows);
+  tags go with the words. TalkBack hears "recordatorio oculto", never the text. It is a state of
+  the guard, not a second mechanism: `PressGuard.veiled`, and `answers = armed && !veiled` is what
+  every guarded control, `asleepUntilArmed` and `begin` read, so nothing answers until a tap on
+  the words — Silence excepted, as ever. The countdown runs regardless; uncovering re-shows the
+  hold hint, which is suppressed while covered. `AlertActivity.uncovered` holds the ids tapped
+  open: a newcomer arrives covered, a rotation keeps them, and **`onStop` clears them** (a phone
+  put down open and picked up later, in company, is exactly the moment it is for). One tap
+  uncovers every strip on the screen. Only the full screen: the notification is Android's to
+  draw, and its lock-screen copy is already `VISIBILITY_PRIVATE`. `PressGuardTest`, `AlertVeilTest`.
 - **On the alert screen the words are what gives** (0.48.1). They sat between two weighted
   spacers, which centres them and lets everything below overflow: seven snooze offers and a
   six-line reminder at a large font scale pushed "Hecho" — the one answer the screen is asking

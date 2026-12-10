@@ -100,4 +100,26 @@ class PressGuardTest {
         assertTrue(guard.begin(done))
         assertFalse(guard.hinting, "the hint makes way for the hold")
     }
+
+    @Test
+    fun `a veiled screen answers nothing, armed or not, until its words are uncovered`() {
+        val guard = PressGuard(veiled = true).apply { arm() }
+        assertFalse(guard.answers, "armed, but the words have not been read")
+        assertFalse(guard.begin(done), "a hold on a covered reminder counts for nothing")
+        assertFalse(guard.release(done))
+        assertNull(guard.holding)
+        guard.veiled = false
+        assertTrue(guard.answers)
+        assertTrue(guard.begin(done))
+        guard.complete(done)
+        assertTrue(guard.release(done))
+    }
+
+    @Test
+    fun `uncovering the words does not skip the countdown`() {
+        val guard = PressGuard(veiled = true)
+        guard.veiled = false
+        assertFalse(guard.answers, "the veil is lifted, the countdown is still the countdown")
+        assertFalse(guard.begin(done))
+    }
 }

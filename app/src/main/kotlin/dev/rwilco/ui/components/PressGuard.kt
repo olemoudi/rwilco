@@ -108,7 +108,18 @@ class PressGuard(
      * shown *again* after that (the phone picked up a minute later) counts down as ever.
      */
     internal val skipFirstCountdown: Boolean = false,
+    veiled: Boolean = false,
 ) {
+    /**
+     * The reminder's words are still covered (the privacy guard, 0.226.0): nothing answers until
+     * they have been tapped open, armed or not — an answer to a reminder nobody has read is the
+     * accident this class exists for. Silence is not a guarded control, so it is not held back.
+     */
+    var veiled by mutableStateOf(veiled)
+
+    /** Whether a hold counts as an answer right now: the countdown has run and the words are uncovered. */
+    val answers: Boolean get() = armed && !veiled
+
     /** Whole seconds still to run before the screen answers; 0 once it does. */
     var secondsLeft by mutableIntStateOf(0)
         internal set
@@ -152,7 +163,7 @@ class PressGuard(
 
     /** A finger has gone down on [action]. Whether the hold counts: only once armed, and only one at a time. */
     fun begin(action: GuardedAction): Boolean {
-        if (!armed || holding != null) return false
+        if (!answers || holding != null) return false
         holding = action
         confirmed = false
         hinting = false
@@ -193,10 +204,15 @@ class PressGuard(
  * on a screen of five was the guard costing more than the accident it guards against.
  */
 @Composable
-fun rememberPressGuard(key: Any?, openedOnPurpose: Boolean = false): PressGuard {
+fun rememberPressGuard(key: Any?, openedOnPurpose: Boolean = false, veiled: Boolean = false): PressGuard {
     val last = remember { mutableStateOf<PressGuard?>(null) }
     val guard = remember(key) {
-        PressGuard(skipFirstCountdown = openedOnPurpose || last.value?.armed == true).also { last.value = it }
+        PressGuard(skipFirstCountdown = openedOnPurpose || last.value?.armed == true, veiled = veiled).also { last.value = it }
+    }
+    // The words uncovered: the hint the arming gave while nothing could be held is owed again now.
+    LaunchedEffect(guard, veiled) {
+        guard.veiled = veiled
+        if (!veiled && guard.armed) guard.hinting = true
     }
     val haptics = Tokens.haptics
     val motion = Tokens.motion
@@ -261,9 +277,10 @@ fun Modifier.guarded(guard: PressGuard, action: GuardedAction, onConfirmed: () -
     val motion = Tokens.motion
     val interaction = remember { MutableInteractionSource() }
     val waitWord = stringResource(R.string.alert_guard_wait)
+    val veilWord = stringResource(R.string.alert_veil_first)
     var pressed by remember { mutableStateOf(false) }
     val fade by animateFloatAsState(
-        targetValue = if (guard.armed) 1f else ASLEEP_ALPHA,
+        targetValue = if (guard.answers) 1f else ASLEEP_ALPHA,
         animationSpec = tween(motion.medium),
         label = "guardFade",
     )
@@ -309,7 +326,7 @@ fun Modifier.guarded(guard: PressGuard, action: GuardedAction, onConfirmed: () -
         .indication(interaction, ripple())
         .semantics(mergeDescendants = true) {
             role = Role.Button
-            if (guard.armed) {
+            if (guard.answers) {
                 onClick {
                     onConfirmed()
                     true
@@ -318,20 +335,20 @@ fun Modifier.guarded(guard: PressGuard, action: GuardedAction, onConfirmed: () -
                 // Disabled *and* said why: "desactivado" alone, with no reason and no end,
                 // is a screen reader being told the alarm is broken.
                 disabled()
-                stateDescription = waitWord
+                stateDescription = if (guard.veiled) veilWord else waitWord
             }
         }
 }
 
 /**
  * Something on the screen that is not an answer but should still sleep through the countdown
- * with the rest — a toggle that unfolds the offers. Faded until [PressGuard.armed]; the control
+ * with the rest — a toggle that unfolds the offers. Faded until [PressGuard.answers]; the control
  * itself takes `enabled` from the same flag.
  */
 @Composable
 fun Modifier.asleepUntilArmed(guard: PressGuard): Modifier {
     val fade by animateFloatAsState(
-        targetValue = if (guard.armed) 1f else ASLEEP_ALPHA,
+        targetValue = if (guard.answers) 1f else ASLEEP_ALPHA,
         animationSpec = tween(Tokens.motion.medium),
         label = "guardFade",
     )
@@ -359,7 +376,9 @@ fun GuardIndicator(guard: PressGuard, modifier: Modifier = Modifier) {
     val spacing = Tokens.spacing
     val arming = guard.secondsLeft > 0
     val action = guard.holding
-    val shown = arming || action != null || guard.hinting
+    // No "mantén pulsado" over covered words: there is nothing to hold yet ([PressGuard.veiled]).
+    val hinting = guard.hinting && !guard.veiled
+    val shown = arming || action != null || hinting
     val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(motion.fast), label = "guardIndicator")
     val pop by animateFloatAsState(
         targetValue = if (guard.confirmed) 1f else 0f,
@@ -411,7 +430,7 @@ fun GuardIndicator(guard: PressGuard, modifier: Modifier = Modifier) {
                 }
                 else -> {
                     Icon(
-                        imageVector = if (guard.hinting) Icons.Outlined.TouchApp else words?.icon ?: Icons.Outlined.TouchApp,
+                        imageVector = if (hinting) Icons.Outlined.TouchApp else words?.icon ?: Icons.Outlined.TouchApp,
                         contentDescription = null,
                         tint = scheme.onSurface,
                         modifier = Modifier
@@ -444,7 +463,7 @@ fun GuardIndicator(guard: PressGuard, modifier: Modifier = Modifier) {
                     style = MaterialTheme.typography.titleMedium,
                     color = scheme.onSurfaceVariant,
                 )
-                guard.hinting -> Text(
+                hinting -> Text(
                     text = stringResource(R.string.alert_hold_hint),
                     style = MaterialTheme.typography.titleMedium,
                     color = scheme.onSurface,

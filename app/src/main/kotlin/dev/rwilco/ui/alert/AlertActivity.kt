@@ -131,6 +131,15 @@ class AlertActivity : ComponentActivity() {
      */
     private var focused by mutableStateOf<String?>(null)
 
+    /**
+     * The reminders whose words have been tapped open under the privacy guard (0.226.0,
+     * [dev.rwilco.model.AppSettings.alertPrivacy]). By id, so one that joins the screen arrives
+     * covered however long the others have been read; kept through a rotation, and **cleared
+     * whenever the screen stops being seen** ([onStop]) — a phone put face down with the words
+     * open and picked up again later, in company, is exactly the moment the cover is for.
+     */
+    private val uncovered = mutableStateListOf<String>()
+
     /** Bumped when a reminder joins: the noise and the two-minute budget start over for it. */
     private var ringEpoch by mutableIntStateOf(0)
 
@@ -222,6 +231,7 @@ class AlertActivity : ComponentActivity() {
         val wasQuiet = savedInstanceState?.getStringArrayList(STATE_SILENT).orEmpty()
         savedInstanceState?.getStringArrayList(STATE_BY_PLACE)?.let { byPlace += it }
         focused = savedInstanceState?.getString(STATE_FOCUSED)
+        savedInstanceState?.getStringArrayList(STATE_UNCOVERED)?.let { uncovered += it }
         savedInstanceState?.getStringArrayList(STATE_RINGING)?.forEachIndexed { index, id ->
             val rule = savedInstanceState.getIntArray(STATE_RULES)?.getOrNull(index)?.takeIf { it >= 0 }
             track(id, rule, held = id in wasHeld, quiet = id in wasQuiet)
@@ -355,6 +365,11 @@ class AlertActivity : ComponentActivity() {
                 // have nowhere to point.
                 val stacked = items.size > 1 && current.alertStacking == AlertStacking.STRIPS
                 val focusedItem = focused?.takeIf { stacked }?.let { id -> items.firstOrNull { it.id == id } }
+                // The privacy guard: covered until tapped, and a tap uncovers what is on the screen.
+                fun coveredOf(shown: List<AlertItem>) = current.alertPrivacy && shown.any { it.id !in uncovered }
+                fun uncover(shown: List<AlertItem>) {
+                    shown.forEach { if (it.id !in uncovered) uncovered += it.id }
+                }
                 BackHandler(enabled = focusedItem != null) { focused = null }
                 // **"Hecho" here leaves no undo card** (0.162.0, the owner's call, going back on
                 // 0.129.0 for this screen): "Hecho" is a hold on it, and a card saying "hecho"
@@ -372,6 +387,8 @@ class AlertActivity : ComponentActivity() {
                         onSnoozeAll = { snooze -> answerAll(items.map { it.id }) { id -> app.firing.snooze(id, snooze) } },
                         ringing = noise,
                         onSilence = { silence() },
+                        veiled = coveredOf(items),
+                        onUnveil = { uncover(items) },
                     )
                 } else {
                     val first = focusedItem ?: items.first()
@@ -404,6 +421,8 @@ class AlertActivity : ComponentActivity() {
                         // countdown is one the guard has already charged for.
                         openedOnPurpose = first.id in silenced || focusedItem != null,
                         onBack = if (focusedItem != null) ({ focused = null }) else null,
+                        veiled = coveredOf(listOf(first)),
+                        onUnveil = { uncover(listOf(first)) },
                         skipped = { until -> firstReminder?.ringsSkippedUntil(until, app.clock.instant(), zone, current.defaultTime, current.dayStart, current.dayShape) ?: 0 },
                     )
                 }
@@ -529,6 +548,7 @@ class AlertActivity : ComponentActivity() {
         anyway.remove(id)
         silenced.remove(id)
         byPlace.remove(id)
+        uncovered.remove(id)
         if (ringing.isEmpty()) close()
     }
 
@@ -676,6 +696,7 @@ class AlertActivity : ComponentActivity() {
         outState.putStringArrayList(STATE_BY_PLACE, ArrayList(byPlace))
         outState.putString(STATE_FOCUSED, focused)
         outState.putBoolean(STATE_HUSHED, hushedOnPurpose)
+        outState.putStringArrayList(STATE_UNCOVERED, ArrayList(uncovered))
     }
 
     /**
@@ -710,6 +731,9 @@ class AlertActivity : ComponentActivity() {
         // display held while there is a noise, this is the power button or somebody leaving it
         // (0.155.0) — no longer the lock screen timing out on its own.
         hush("the screen went away")
+        // Covered again for whoever is there when it comes back — but not for a rotation, which
+        // is the same person turning the same phone ([uncovered]).
+        if (!isChangingConfigurations) uncovered.clear()
         // A bouncer whose callback never came back (it happens on some skins) must not leave
         // "Ver" deaf for the rest of the screen's life.
         askingUnlock = false
@@ -733,6 +757,7 @@ class AlertActivity : ComponentActivity() {
         const val STATE_BY_PLACE = "by_place"
         const val STATE_FOCUSED = "focused"
         const val STATE_HUSHED = "hushed"
+        const val STATE_UNCOVERED = "uncovered"
         val SILENCING_KEYS = setOf(KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE)
     }
 }

@@ -713,6 +713,9 @@
     <string name="alert_snoozed_all">All snoozed</string>
     <string name="alert_guard_wait">One moment…</string>
     <string name="alert_hold_hint">Hold to answer</string>
+    <string name="alert_veil_tap">Tap to read</string>
+    <string name="alert_veil_description">Reminder hidden</string>
+    <string name="alert_veil_first">Tap the hidden words first</string>
     <string name="widget_next_label">Next up</string>
     <string name="widget_next_description">What fires next, how many today, and a way to write one.</string>
     <string name="widget_dictate_label">Dictate</string>
@@ -785,6 +788,8 @@
         <item>full screen</item>
         <item>snooze</item>
         <item>volume</item>
+        <item>privacy</item>
+        <item>hide text</item>
     </string-array>
     <string-array name="settings_keywords_sound">
         <item>tone</item>
@@ -1813,6 +1818,8 @@
     <!-- Two reminders at once: what the alert screen does with the second. -->
     <string name="settings_alert_stacking">Several reminders at once</string>
     <string name="settings_alert_stacking_hint">When two full-screen reminders ring within moments of each other: one after the other — the next appears the instant you answer the first — or all at once, the screen split into a strip per reminder. Each keeps its own notification either way.</string>
+    <string name="settings_alert_privacy">Privacy guard</string>
+    <string name="settings_alert_privacy_hint">Full-screen reminders come up with their words covered, so whoever is beside you cannot read them. Tap the words to uncover them; until you do, nothing on the screen answers except Silence. They are covered again every time the screen goes away and comes back. Only the full screen is covered: the notification shows as usual.</string>
     <string name="settings_stacking_sequential">One after the other</string>
     <string name="settings_stacking_strips">All at once</string>
     <string name="settings_snooze_custom">A snooze of your own</string>
@@ -2006,6 +2013,9 @@
         <item>The Sound settings can now be listened to properly: the phone\'s alarm volume is a slider right there, so a sound can be chosen at the level it will actually arrive at; «Oírlo en continuo» plays it the way a full-screen reminder does, round and round (and stops itself after half a minute); and every one of those buttons turns into «Parar» while it is playing.</item>
     </string-array>
 
+    <string-array name="whats_new_0_226_0">
+        <item>Privacy guard (Settings → Alerts). With it on, a full-screen reminder comes up with its words covered, so the person beside you cannot read it. Tap the words to uncover them, and then answer as usual; Silence works straight away.</item>
+    </string-array>
     <string-array name="whats_new_0_225_0">
         <item>Reminders by link. A rwilco://new link (from a web page, a QR code or another app) opens the editor with the reminder already written: dates, places, repeats, routines, alerts. Nothing is saved until you tap Save. How to make these links is in docs/link-protocol.md in the repository.</item>
         <item>The link icon at the top of the editor copies the reminder on screen as one of those links, to send it, or to turn it into a QR code.</item>

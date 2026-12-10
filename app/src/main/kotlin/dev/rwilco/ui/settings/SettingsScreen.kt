@@ -288,6 +288,16 @@ fun SettingsScreen(
                         )
                     }
                 }
+                // The full screen read by whoever is beside the phone before its owner gets to it.
+                RwilcoCard {
+                    SettingSwitchRow(
+                        title = stringResource(R.string.settings_alert_privacy),
+                        info = stringResource(R.string.settings_alert_privacy_hint),
+                        checked = current.alertPrivacy,
+                        onCheckedChange = viewModel::setAlertPrivacy,
+                        modifier = Modifier.padding(spacing.lg),
+                    )
+                }
                 SnoozeCard(
                     settings = current,
                     clock = viewModel.clock,

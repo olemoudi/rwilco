@@ -166,6 +166,14 @@ data class AppSettings(
      */
     val alertStacking: AlertStacking = AlertStacking.SEQUENTIAL,
     /**
+     * The privacy guard (0.226.0): a full-screen reminder comes up with its words covered, and
+     * nothing on it answers — Silence excepted — until they are tapped open, so whoever is beside
+     * the phone does not read them first. Only the full screen: a notification is Android's to
+     * draw, and its lock-screen copy already follows the system's own "contenido sensible".
+     * Off by default: a cover is one more tap on an alarm, and that is somebody's own call.
+     */
+    val alertPrivacy: Boolean = false,
+    /**
      * Check for and download updates only where the data is not being paid for by the megabyte.
      * The APK is fifty megabytes; the check itself is a hundred bytes, but downloading what it
      * finds is what somebody notices on their bill. "Buscar ahora" is always allowed: a tap is

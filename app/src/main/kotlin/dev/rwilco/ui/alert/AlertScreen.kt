@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.Icons
@@ -164,6 +165,13 @@ fun AlertScreen(
      * ([dev.rwilco.model.ringsSkippedUntil]): said while a long one is held (2026-11-04).
      */
     skipped: (Instant) -> Int = { 0 },
+    /**
+     * The words are covered until tapped (the privacy guard, 0.226.0, [AppSettings.alertPrivacy]):
+     * bars in their place, the trigger line and the words' own actions kept out of sight, and no
+     * answer taken until [onUnveil] — Silence excepted. See [VeiledWords].
+     */
+    veiled: Boolean = false,
+    onUnveil: () -> Unit = {},
 ) {
     // One answer per reminder: the lambda handed down is rebuilt on every frame, and the counts
     // and the sheet's rows are remembered against it.
@@ -174,7 +182,7 @@ fun AlertScreen(
     val locale = currentLocale()
     // A new reminder on the same screen is a new guard: the thumb that answered the last one
     // is still where this one's "Hecho" is.
-    val guard = rememberPressGuard(content, openedOnPurpose = openedOnPurpose)
+    val guard = rememberPressGuard(content, openedOnPurpose = openedOnPurpose, veiled = veiled)
     // The calendar behind "posponer · a una fecha", which is the one offer that asks a second
     // question rather than writing a length.
     // Kept across a rotation, as the same two flags are on Home and the routines: turning the
@@ -249,14 +257,17 @@ fun AlertScreen(
                     text = stringResource(R.string.alert_routine_span, recurrenceLabel(rememberWords(), content.recurrence, content.today).replaceFirstChar { it.lowercase(currentLocale()) }),
                     style = MaterialTheme.typography.bodyMedium,
                     color = scheme.onSurfaceVariant,
+                    modifier = Modifier.coveredWhile(veiled),
                 )
             } else content.trigger?.let { trigger ->
                 val line = triggerLine(trigger, content.today, content.defaultTime)
                 Spacer(Modifier.height(spacing.sm))
+                // "Al llegar a la clínica" says as much as the words do.
                 Text(
                     text = stringResource(R.string.alert_fired_by, join(line.primary, line.secondary)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = scheme.onSurfaceVariant,
+                    modifier = Modifier.coveredWhile(veiled),
                 )
             }
             // Where the guard reports: the countdown, the filling ring, the tick. Up here and
@@ -270,24 +281,35 @@ fun AlertScreen(
             // with no scroll to reach it. Weighted, this block is measured with whatever is
             // left once the buttons have had theirs, and the auto-sizing text steps down into
             // it; the centring is kept by the arrangement rather than by the spacers.
-            Column(
-                verticalArrangement = Arrangement.Center,
+            //
+            // **Covered, the whole block is the tap that uncovers it** (0.226.0): the tags with
+            // the words, because "médico" under a hidden sentence is most of the sentence.
+            Crossfade(
+                targetState = veiled,
+                animationSpec = tween(Tokens.motion.medium),
+                label = "alertVeil",
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-            ) {
-                BasicText(
-                    text = content.text.ifBlank { stringResource(R.string.alert_empty_text) },
-                    style = MaterialTheme.typography.displayMedium.copy(color = scheme.onBackground),
-                    autoSize = TextAutoSize.StepBased(minFontSize = 28.sp, maxFontSize = 56.sp, stepSize = 2.sp),
-                    maxLines = 6,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (content.tags.isNotEmpty()) {
-                    Spacer(Modifier.height(spacing.lg))
-                    Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                        for (tag in content.tags.take(3)) TagLabel(tag)
+            ) { covered ->
+                if (covered) {
+                    VeiledWords(onUnveil = onUnveil, modifier = Modifier.fillMaxSize())
+                } else {
+                    Column(verticalArrangement = Arrangement.Center, modifier = Modifier.fillMaxSize()) {
+                        BasicText(
+                            text = content.text.ifBlank { stringResource(R.string.alert_empty_text) },
+                            style = MaterialTheme.typography.displayMedium.copy(color = scheme.onBackground),
+                            autoSize = TextAutoSize.StepBased(minFontSize = 28.sp, maxFontSize = 56.sp, stepSize = 2.sp),
+                            maxLines = 6,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        if (content.tags.isNotEmpty()) {
+                            Spacer(Modifier.height(spacing.lg))
+                            Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                                for (tag in content.tags.take(3)) TagLabel(tag)
+                            }
+                        }
                     }
                 }
             }
@@ -346,6 +368,8 @@ fun AlertScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = Tokens.sizes.touch)
+                            // The number or the host is a piece of the words: covered with them.
+                            .coveredWhile(veiled)
                             .clip(MaterialTheme.shapes.medium)
                             .guarded(guard, GuardedAction(icon = glyph, holding = label), onConfirmed = { onAct(actionable) }),
                     ) {

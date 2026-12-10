@@ -377,6 +377,7 @@ class SettingsViewModel(
 
     /** Two full-screen reminders at once: one behind the other, or side by side as strips. */
     fun setAlertStacking(stacking: AlertStacking) = update { it.copy(alertStacking = stacking) }
+    fun setAlertPrivacy(on: Boolean) = update { it.copy(alertPrivacy = on) }
 
     /** Null puts the six tiles back in their usual order: no favourite. */
     // The two are one row of answers on screen: choosing a kind puts the popular order away.

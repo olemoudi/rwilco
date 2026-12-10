@@ -123,6 +123,8 @@ data class Sizes(
     val cog: Dp = 32.dp,
     /** The clock column down the left of the location log, so every row's numbers line up. */
     val logTime: Dp = 52.dp,
+    /** One bar of the covered words on the alert (the privacy guard): about a line of them at full size. */
+    val veilBar: Dp = 28.dp,
 )
 
 /**
