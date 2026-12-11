@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.key
@@ -127,9 +128,12 @@ fun AlertStackScreen(
     val spacing = Tokens.spacing
     val locale = currentLocale()
     val guard = rememberPressGuard(items.map { it.id }, veiled = veiled)
+    // Covered, a tap anywhere uncovers every strip — except on "Silenciar" ([uncoverOnAnyTap]).
+    val exemption = remember { UncoverExemption() }
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .uncoverOnAnyTap(veiled, spare = ringing, exemption = exemption, onUnveil = onUnveil)
             .background(scheme.background)
             .lampGlow(scheme.primary, intensity = 1f)
             .safeDrawingPadding(),
@@ -169,7 +173,7 @@ fun AlertStackScreen(
                 }
             }
             Spacer(Modifier.height(spacing.md))
-            Box(Modifier.semantics { traversalIndex = -1f }) { SilenceRow(ringing, onSilence) }
+            Box(Modifier.sparedFromUncover(exemption).semantics { traversalIndex = -1f }) { SilenceRow(ringing, onSilence) }
             AllRow(guard, snoozes, customMinutes, onDoneAll, onSnoozeAll)
         }
     }

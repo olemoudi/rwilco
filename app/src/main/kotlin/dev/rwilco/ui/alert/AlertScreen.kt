@@ -198,9 +198,12 @@ fun AlertScreen(
     // the one the phone shows least often. So the lamp and the word above it wear the routines'
     // own colour, which is where the eye lands first on a screen that takes over.
     val accent = if (content.routine) routineColor() else scheme.primary
+    // Covered, a tap anywhere uncovers — except on the big button while it is "Silenciar".
+    val exemption = remember { UncoverExemption() }
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .uncoverOnAnyTap(veiled, spare = ringing, exemption = exemption, onUnveil = onUnveil)
             .background(scheme.background)
             .lampGlow(accent, intensity = 1f)
             // The cutout too (0.94.0): the eyebrow sat under a punch-hole on a phone on its side.
@@ -465,6 +468,7 @@ fun AlertScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = Tokens.sizes.primary)
+                    .sparedFromUncover(exemption)
                     .semantics { traversalIndex = -1f }
                     .clip(MaterialTheme.shapes.large)
                     .then(

@@ -18,7 +18,17 @@ import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -44,7 +54,8 @@ private val BAR_WIDTHS = floatArrayOf(1f, 0.82f, 0.56f)
 
 /**
  * The reminder's words, covered (the privacy guard, 0.226.0): bars where the words would be and
- * "toca para leer" under them, and the whole block is the tap that uncovers them. Nothing of the
+ * "toca para leer" under them. A tap anywhere on the screen uncovers them since 0.227.0
+ * ([uncoverOnAnyTap]), so the block's own click is what a screen reader acts on. Nothing of the
  * text is drawn, measured or handed to a screen reader — a blur would have been prettier, and it
  * is a no-op on Android 10 and 11, which is to say not a cover at all.
  *
@@ -105,3 +116,54 @@ fun VeiledWords(onUnveil: () -> Unit, modifier: Modifier = Modifier, bars: Int =
  */
 fun Modifier.coveredWhile(veiled: Boolean): Modifier =
     if (veiled) this.alpha(0f).clearAndSetSemantics {} else this
+
+/**
+ * Where a tap on a covered alert does **not** uncover it: the Silence button, which answers the
+ * noise and must be able to do that with the words still covered. The button reports where it is
+ * ([sparedFromUncover]); the screen asks at the moment a finger lands.
+ */
+class UncoverExemption {
+    internal var screen: LayoutCoordinates? = null
+    internal var spared: LayoutCoordinates? = null
+
+    /** The spared button's box in the screen's own coordinates, or null while it is not laid out. */
+    internal fun sparedBox(): Rect? {
+        val screen = screen?.takeIf { it.isAttached } ?: return null
+        val spared = spared?.takeIf { it.isAttached } ?: return null
+        return screen.localBoundingBoxOf(spared)
+    }
+}
+
+/** Marks the button [exemption] spares. */
+fun Modifier.sparedFromUncover(exemption: UncoverExemption): Modifier =
+    onGloballyPositioned { exemption.spared = it }
+
+/**
+ * **A tap anywhere uncovers** (0.227.0, the owner's call): while [veiled], a tap on any part of the
+ * screen lifts the cover — the words, a snooze, "Hecho", the empty margin — and does nothing else.
+ * Aiming at the words was one more thing to get right with somebody watching.
+ *
+ * It listens in the [PointerEventPass.Initial] pass, before any button under the finger, and
+ * consumes the touch, so a snooze pressed through the cover is the cover lifting and nothing more
+ * (the guard would refuse it anyway; this keeps it from even showing the hint). The one exception
+ * is the spared button while [spare] is true — Silence, which has to work at once.
+ */
+@Composable
+fun Modifier.uncoverOnAnyTap(veiled: Boolean, spare: Boolean, exemption: UncoverExemption, onUnveil: () -> Unit): Modifier {
+    val haptics = Tokens.haptics
+    val sparing by rememberUpdatedState(spare)
+    val uncover by rememberUpdatedState(onUnveil)
+    val positioned = onGloballyPositioned { exemption.screen = it }
+    if (!veiled) return this.then(positioned)
+    return this.then(positioned).pointerInput(exemption) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if (sparing && exemption.sparedBox()?.contains(down.position) == true) return@awaitEachGesture
+            down.consume()
+            val up = waitForUpOrCancellation(PointerEventPass.Initial) ?: return@awaitEachGesture
+            up.consume()
+            haptics.perform(HapticFeedbackType.ContextClick)
+            uncover()
+        }
+    }
+}

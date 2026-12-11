@@ -2338,8 +2338,13 @@ loud what DST and a change of zone do to a landing.
   (`coveredWhile`: the "suena por" line, which names places, and the words' own call/link rows);
   tags go with the words. TalkBack hears "recordatorio oculto", never the text. It is a state of
   the guard, not a second mechanism: `PressGuard.veiled`, and `answers = armed && !veiled` is what
-  every guarded control, `asleepUntilArmed` and `begin` read, so nothing answers until a tap on
-  the words — Silence excepted, as ever. The countdown runs regardless; uncovering re-shows the
+  every guarded control, `asleepUntilArmed` and `begin` read, so nothing answers until the cover
+  is lifted — Silence excepted, as ever. **A tap anywhere lifts it** (0.227.0, the owner's call,
+  `uncoverOnAnyTap`): the screen's root listens in `PointerEventPass.Initial`, ahead of every
+  button, and consumes the touch, so a snooze pressed through the cover only uncovers; the one
+  box it lets through is the button marked `sparedFromUncover` while there is a noise — Silence
+  (the single alert's big button only while it *is* Silence). The words' own click stays for
+  TalkBack, which acts on semantics and never reaches the pointer handler. The countdown runs regardless; uncovering re-shows the
   hold hint, which is suppressed while covered. `AlertActivity.uncovered` holds the ids tapped
   open: a newcomer arrives covered, a rotation keeps them, and **`onStop` clears them** (a phone
   put down open and picked up later, in company, is exactly the moment it is for). One tap
