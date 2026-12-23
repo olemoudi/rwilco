@@ -534,7 +534,7 @@ class EditorStateTest {
         assertEquals(Standing.Plain, standingOf(formOn(spent).copy(existing = spent)))
 
         val paused = snoozed.copy(status = Status.PAUSED, snoozedUntil = null)
-        assertEquals(Standing.Paused, standingOf(formOn(paused).copy(existing = paused)))
+        assertEquals(Standing.Paused(), standingOf(formOn(paused).copy(existing = paused)))
         // And a shape kept under a name rings nothing, so it has no standing to speak of.
         assertEquals(Standing.Plain, standingOf(formOn(paused).copy(existing = paused, asPreset = true)))
         assertEquals(Standing.Plain, standingOf(blank.withText("Comprar pan")))

@@ -106,6 +106,7 @@ import dev.rwilco.ui.components.LocalSnackbar
 import dev.rwilco.ui.components.rememberWordActions
 import dev.rwilco.ui.components.RwilcoCard
 import dev.rwilco.ui.components.RwilcoTopBar
+import dev.rwilco.ui.components.PauseUntilSheet
 import dev.rwilco.ui.components.MomentSheet
 import dev.rwilco.ui.components.SnoozeMoreSheet
 import dev.rwilco.ui.components.TagChip
@@ -210,7 +211,11 @@ fun RoutinesScreen(
                     onUndo = { viewModel.undoDone(event) },
                 )
                 is RoutinesEvent.Deleted -> snackbar.show(deletedMessage, undoLabel) { viewModel.undo(event.reminder, event.history) }
-                is RoutinesEvent.Paused -> snackbar.show(if (event.paused) pausedMessage else resumedMessage, undoLabel) { viewModel.undoPause(event) }
+                is RoutinesEvent.Paused -> snackbar.show(
+                    event.until?.let { words.get(R.string.routines_paused_until_snack, dayWord(words, it, clock.instant().atZone(zone).toLocalDate())) }
+                        ?: if (event.paused) pausedMessage else resumedMessage,
+                    undoLabel,
+                ) { viewModel.undoPause(event) }
                 is RoutinesEvent.Snoozed -> snackbar.show(
                     message = if (event.cancelled) snoozeCancelledMessage
                     else event.until?.let { until ->
@@ -422,6 +427,7 @@ fun RoutinesScreen(
             customMinutes = snoozeCustomMinutes,
             onDone = { actingOn = null; viewModel.markDone(held.id) },
             onPause = { actingOn = null; viewModel.togglePause(held.id, held.paused) },
+            onPauseUntil = { actingOn = null; viewModel.askPauseUntil(held.id) },
             onDelete = { actingOn = null; viewModel.delete(held.id) },
             onSnooze = { snooze -> actingOn = null; viewModel.snooze(held.id, snooze) },
             board = snoozeBoard,
@@ -516,6 +522,16 @@ fun RoutinesScreen(
             onDismiss = { choosingMoreFor = null },
         )
     }
+    val pausing by viewModel.pausing.collectAsStateWithLifecycle()
+    pausing?.let { asked ->
+        PauseUntilSheet(
+            reminder = asked.reminder,
+            settings = asked.settings,
+            now = clock.instant().atZone(zone),
+            onConfirm = viewModel::pauseUntil,
+            onDismiss = viewModel::cancelPauseUntil,
+        )
+    }
     pickingDateFor?.let { id ->
         MomentSheet(
             now = clock.instant().atZone(zone),
@@ -605,8 +621,10 @@ private fun RoutineCard(
     // Somebody is not a chore: «¿Has llamado a Ana?», never «¿He hecho «Ana»?».
     val question = stringResource(if (row.contactKind != null) R.string.routines_contact_question else R.string.routines_question, row.text)
     // Resting or put off, the answer is neither: the state is said in its place (see below).
+    val paused = row.pausedUntil?.let { stringResource(R.string.routines_paused_until, dayWord(rememberWords(), it, now.atZone(zone).toLocalDate())) }
+        ?: stringResource(R.string.routines_paused)
     val answer = when {
-        row.paused -> stringResource(R.string.routines_paused)
+        row.paused -> paused
         row.putOff -> stringResource(R.string.routines_put_off)
         row.done -> stringResource(R.string.routines_yes)
         else -> stringResource(R.string.routines_no)
@@ -711,7 +729,7 @@ private fun RoutineCard(
                     if (row.putOff || row.paused) {
                         Spacer(Modifier.width(spacing.sm))
                         Text(
-                            text = stringResource(if (row.paused) R.string.routines_paused else R.string.routines_put_off),
+                            text = if (row.paused) paused else stringResource(R.string.routines_put_off),
                             style = MaterialTheme.typography.labelLarge,
                             color = scheme.onSurfaceVariant,
                         )

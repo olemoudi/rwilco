@@ -64,6 +64,7 @@ import dev.rwilco.model.ValidationWarning
 import dev.rwilco.model.warnings
 import java.time.Instant
 import java.time.ZoneId
+import java.time.LocalDate
 import java.time.LocalTime
 import dev.rwilco.model.DEFAULT_SNOOZE_MINUTES
 import dev.rwilco.model.DEFAULT_DAY_START
@@ -152,6 +153,7 @@ fun Draft.toReminder(
     resumedAt: Instant? = null,
     /** Nor a pause begun: a routine edited while it rests goes on resting, count frozen. */
     pausedAt: Instant? = null,
+    pausedUntil: LocalDate? = null,
     /** The answer somebody already gave to a ring: kept unless this edit re-decided the "when". */
     snoozedUntil: Instant? = null,
     snoozedToPlace: Trigger.Location? = null,
@@ -197,6 +199,7 @@ fun Draft.toReminder(
     askedAt = askedAt,
     resumedAt = resumedAt,
     pausedAt = pausedAt,
+    pausedUntil = pausedUntil,
     snoozedUntil = snoozedUntil,
     snoozedToPlace = snoozedToPlace,
     snoozedToRules = snoozedToRules,
@@ -592,8 +595,8 @@ fun whenUntouched(before: Reminder?, draft: Draft): Boolean =
 sealed interface Standing {
     data object Plain : Standing
 
-    /** Nothing rings until it is resumed, whatever the rules on the form say. */
-    data object Paused : Standing
+    /** Nothing rings until it is resumed — by hand, or by itself on [until] — whatever the rules on the form say. */
+    data class Paused(val until: LocalDate? = null) : Standing
 
     /** Put off, and this edit leaves that answer where it is: the first moment IS the snooze. */
     data object SnoozeKept : Standing
@@ -608,7 +611,7 @@ sealed interface Standing {
  */
 fun EditorUiState.standing(row: Reminder, now: Instant): Standing {
     if (asPreset) return Standing.Plain
-    if (row.status == Status.PAUSED) return Standing.Paused
+    if (row.status == Status.PAUSED) return Standing.Paused(row.pausedUntil)
     val before = existing ?: return Standing.Plain
     val until = before.snoozedUntil?.takeIf { it.isAfter(now) }
     val place = before.snoozedToPlace
@@ -667,6 +670,7 @@ fun EditorUiState.rowToSave(before: Reminder?, draftId: String, now: Instant, zo
         askedAt = before?.askedAt,
         resumedAt = before?.resumedAt,
         pausedAt = before?.pausedAt,
+        pausedUntil = before?.pausedUntil,
         // **Only a change to the "when" un-answers a snooze.** Somebody who put a ring
         // off until tomorrow has answered it; fixing a word in the text does not take
         // that back, and dropping it did two visible things — the card left the section

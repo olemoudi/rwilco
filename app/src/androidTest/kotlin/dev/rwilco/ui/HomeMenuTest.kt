@@ -287,6 +287,34 @@ class HomeMenuTest {
         check(rule.onAllNodesWithText(s(R.string.home_skip), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) { "a ring waiting for an answer is answered, not skipped" }
     }
 
+    /**
+     * "Pausar hasta un día…" (0.228.0): the calendar opens on tomorrow, the card says until when,
+     * the same row then changes the day, and "reanudar" takes the pause and its day away.
+     */
+    @Test
+    fun aHeldCardCanBePausedUntilADay() {
+        val tomorrow = app.clock.instant().atZone(app.clock.zone).toLocalDate().plusDays(1)
+        holdTheCard()
+        rule.waitUntilShown(s(R.string.menu_pause_until))
+        shot("home-menu-pause-until")
+        rule.onNodeWithText(s(R.string.menu_pause_until), useUnmergedTree = true).performClick()
+        rule.waitUntilShown(s(R.string.pause_until_title))
+        shot("pause-until-sheet")
+        rule.onNodeWithText(s(R.string.sheet_done), useUnmergedTree = true).performClick()
+        rule.waitUntil(timeoutMillis = 10_000) { runBlocking { app.repository.get(id)?.pausedUntil == tomorrow } }
+        assertEquals(Status.PAUSED, runBlocking { app.repository.get(id)!!.status })
+        rule.waitUntilShown(rule.activity.getString(R.string.home_paused_until, s(R.string.relative_tomorrow)))
+        shot("home-paused-until")
+
+        holdTheCard()
+        rule.waitUntilShown(s(R.string.menu_resume_on))
+        // The card's own pill says it too; the menu's is the last one composed.
+        val resume = rule.onAllNodesWithText(s(R.string.card_resume), useUnmergedTree = true)
+        resume[resume.fetchSemanticsNodes().size - 1].performClick()
+        rule.waitUntil(timeoutMillis = 10_000) { runBlocking { app.repository.get(id)?.status == Status.ACTIVE } }
+        assertEquals(null, runBlocking { app.repository.get(id)!!.pausedUntil })
+    }
+
     private fun shot(name: String) {
         rule.waitForIdle()
         Thread.sleep(1_000)

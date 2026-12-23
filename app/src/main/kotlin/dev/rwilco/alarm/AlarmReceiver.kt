@@ -23,6 +23,8 @@ class AlarmReceiver : BroadcastReceiver() {
         val lapse = ReminderScheduler.isLapse(intent)
         // And a fourth: a routine asking whether it has been done (Prompt.kt).
         val ask = ReminderScheduler.isAsk(intent)
+        // And a fifth: the day a pause was given has come (0.228.0). The pass itself lifts it.
+        val unpause = ReminderScheduler.isUnpause(intent)
         val app = context.applicationContext as RwilcoApplication
         // goAsync: the work is a database read and a notification, and a receiver that returns
         // before them is a reminder that never rings.
@@ -39,6 +41,13 @@ class AlarmReceiver : BroadcastReceiver() {
                     when {
                         nudge -> app.firing.nudge(id)
                         lapse -> app.firing.expire(id)
+                        unpause -> {
+                            app.scheduler.rearmAll()
+                            // Its circles go back in here, not only through the collector: this
+                            // process may have been started for this and be gone in a moment.
+                            app.geofences.sync()
+                            app.placeWatcher.sync()
+                        }
                         ask -> app.firing.ask(id, ruleIndex, viaPlace = false)
                         else -> app.firing.fire(id, ruleIndex = ruleIndex)
                     }
@@ -51,7 +60,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     // In case this process does not live to finish it: the same alarm, a minute on.
                     // Only a ring has a moment the row keeps armed for it; the net's word, a lapse
                     // and a question are re-derived by the next re-arm pass on their own.
-                    val retry = !nudge && !lapse && !ask
+                    val retry = !nudge && !lapse && !ask && !unpause
                     if (retry) {
                         app.scheduler.armRetry(id, ruleIndex, app.clock.instant().plusSeconds(RETRY_SECONDS))
                         // The retry has this reminder's alarm identity, so it stands over whatever

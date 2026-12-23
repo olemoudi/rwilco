@@ -20,7 +20,7 @@ abstract class RwilcoDatabase : RoomDatabase() {
 
     companion object {
         /** A named constant so MigrationChainTest can assert the chain reaches it. */
-        const val VERSION = 18
+        const val VERSION = 19
         private const val NAME = "rwilco.db"
 
         /** One entry per version step; `// vN: what it added` on each. */
@@ -190,6 +190,13 @@ abstract class RwilcoDatabase : RoomDatabase() {
             object : Migration(17, 18) {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     db.execSQL("ALTER TABLE reminder ADD COLUMN plannedAt INTEGER")
+                }
+            },
+            // v19: the day a pause lifts itself. Null on every existing row: a pause that stands
+            // until somebody lifts it, which is the only kind there was.
+            object : Migration(18, 19) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE reminder ADD COLUMN pausedUntil TEXT")
                 }
             },
         )

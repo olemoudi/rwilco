@@ -103,6 +103,7 @@ import dev.rwilco.ui.components.EmptyState
 import dev.rwilco.ui.components.ListPlaceholder
 import dev.rwilco.ui.components.LocalSnackbar
 import dev.rwilco.ui.components.rememberWordActions
+import dev.rwilco.ui.components.PauseUntilSheet
 import dev.rwilco.ui.components.MomentSheet
 import dev.rwilco.ui.components.SnoozeMoreSheet
 import dev.rwilco.ui.components.SectionHeader
@@ -308,7 +309,8 @@ fun HomeScreen(
                     onUndo = { viewModel.undoCreated(event.reminder, event.preset) },
                 )
                 is HomeEvent.Paused -> snackbar.show(
-                    message = if (event.paused) pausedMessage else resumedMessage,
+                    message = event.until?.let { words.get(R.string.home_paused_until, dayWord(words, it, viewModel.clock.instant().atZone(zone).toLocalDate())) }
+                        ?: if (event.paused) pausedMessage else resumedMessage,
                     undoLabel = undoLabel,
                     onUndo = { viewModel.undoPause(event) },
                 )
@@ -511,6 +513,10 @@ fun HomeScreen(
                     actingOn = null
                     viewModel.togglePause(held.id, held.paused)
                 },
+                onPauseUntil = {
+                    actingOn = null
+                    viewModel.askPauseUntil(held.id)
+                },
                 onDelete = {
                     actingOn = null
                     viewModel.delete(held.id)
@@ -562,6 +568,7 @@ fun HomeScreen(
                 customMinutes = snoozeCustomMinutes,
                 onDone = { actingOnRoutine = null; viewModel.markDone(held.id) },
                 onPause = { actingOnRoutine = null; viewModel.togglePause(held.id, false) },
+                onPauseUntil = { actingOnRoutine = null; viewModel.askPauseUntil(held.id) },
                 onDelete = { actingOnRoutine = null; viewModel.delete(held.id) },
                 onSnooze = { snooze -> actingOnRoutine = null; viewModel.snooze(held.id, snooze) },
                 board = snoozeBoard,
@@ -593,6 +600,16 @@ fun HomeScreen(
             onDismiss = { choosingMoreFor = null },
             places = placeOffersFor(placeOffers, state.cards[id]?.nextTime),
             onPickPlace = { offer -> choosingMoreFor = null; viewModel.snoozeToPlace(id, offer, hereLabel) },
+        )
+    }
+    val pausing by viewModel.pausing.collectAsStateWithLifecycle()
+    pausing?.let { asked ->
+        PauseUntilSheet(
+            reminder = asked.reminder,
+            settings = asked.settings,
+            now = viewModel.clock.instant().atZone(zone),
+            onConfirm = viewModel::pauseUntil,
+            onDismiss = viewModel::cancelPauseUntil,
         )
     }
     pickingDateFor?.let { id ->

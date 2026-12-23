@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.rwilco.R
@@ -135,7 +136,7 @@ fun ReminderCard(
     modifier: Modifier = Modifier,
 ) {
     if (compact) {
-        CompactCard(card, onToggleCompact, onLongClick, longClickLabel, marked, modifier)
+        CompactCard(card, today, onToggleCompact, onLongClick, longClickLabel, marked, modifier)
         return
     }
     val spacing = Tokens.spacing
@@ -207,6 +208,7 @@ fun ReminderCard(
                 // had a moment at all. Same place, same ink, and the same sentence the editor
                 // put over "Guardar" — the only other time the app ever says this.
                 if (card.cannotRing) CannotRingRow()
+                card.pausedUntil?.let { PausedUntilRow(it, today) }
                 // First, because it is what happens next: a snooze outranks every rule under it
                 // until it has rung.
                 card.snoozedUntil?.let { SnoozedRow(it, today, zone, muted = card.paused) }
@@ -268,6 +270,7 @@ fun ReminderCard(
 @Composable
 private fun CompactCard(
     card: ReminderCardUi,
+    today: LocalDate,
     onExpand: () -> Unit,
     onLongClick: () -> Unit,
     longClickLabel: String?,
@@ -299,6 +302,8 @@ private fun CompactCard(
             Spacer(Modifier.height(spacing.xs))
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+                    // Folded, the day it comes back is the one thing a paused card has to say.
+                    card.pausedUntil?.let { PausedUntilWords(it, today) }
                     if (card.snoozedUntil != null || card.snoozedToPlace != null || card.snoozedToRules != null) {
                         CompactGlyph(Icons.Outlined.Snooze, stringResource(R.string.card_snoozed))
                     }
@@ -558,6 +563,28 @@ fun MissedRow(missedAt: Instant) {
             modifier = Modifier.weight(1f, fill = false),
         )
     }
+}
+
+/** A pause with a day on it: when the reminder comes back by itself. */
+@Composable
+private fun PausedUntilRow(until: LocalDate, today: LocalDate) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        // The keycap's own column, so the words line up with the rules under them.
+        TriggerKeycap(family = TriggerFamily.TIME, icon = Icons.Outlined.Pause, contentDescription = null, size = Tokens.sizes.badge)
+        Spacer(Modifier.width(Tokens.spacing.sm))
+        PausedUntilWords(until, today, MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun PausedUntilWords(until: LocalDate, today: LocalDate, style: TextStyle = MaterialTheme.typography.labelMedium) {
+    Text(
+        text = stringResource(R.string.home_paused_until, dayWord(rememberWords(), until, today)),
+        style = style,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /**

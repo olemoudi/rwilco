@@ -327,7 +327,7 @@
     <string name="guide_title">How this works</string>
     <string name="guide_hint">The gestures, and what each kind of reminder is</string>
     <string name="guide_cards_title">The cards</string>
-    <string name="guide_cards_body">Swipe a card to the right and hold to mark it done; to the left and hold to delete it — a delete can be taken back for a minute. A long press opens its menu: put off, pause, skip the next one, clone, keep as a preset. A tap folds a card away; the big one at the top opens instead, because that is the one you are being told about.</string>
+    <string name="guide_cards_body">Swipe a card to the right and hold to mark it done; to the left and hold to delete it — a delete can be taken back for a minute. A long press opens its menu: put off, pause (until a day, if you like), skip the next one, clone, keep as a preset. A tap folds a card away; the big one at the top opens instead, because that is the one you are being told about.</string>
     <string name="guide_routines_title">Routines</string>
     <string name="guide_routines_body">A routine is not an appointment. What matters is how long it has been since the last time, and the only thing that starts the count again is doing it: «move the car, every 3 weeks since the last time». They live on their own screen, behind the door on Home, and they ask whether you have done it rather than ringing about a moment.</string>
     <string name="guide_contacts_title">Keep in touch</string>
@@ -377,6 +377,18 @@
     <string name="home_section_paused">Paused</string>
 
     <!-- Reminder cards -->
+    <string name="home_paused_until">Paused until %1$s</string>
+    <string name="routines_paused_until_snack">Paused until %1$s</string>
+    <string name="routines_paused_until">paused until %1$s</string>
+    <string name="editor_standing_paused_until">Paused: it comes back by itself %1$s</string>
+    <string name="export_text_paused_until">paused until %1$s</string>
+    <string name="menu_pause_until">Pause until a day…</string>
+    <string name="menu_resume_on">Choose the day it comes back…</string>
+    <string name="menu_pause_until_hint">It comes back by itself that day</string>
+    <string name="pause_until_title">Pause until</string>
+    <string name="pause_until_reads">It rings again from %1$s on, that day included.</string>
+    <string name="pause_until_reads_routine">It comes back %1$s, and its count goes on from where it stopped.</string>
+    <string name="pause_until_leaves_nothing">Everything it had to ring for falls inside the pause: it will not ring when it comes back.</string>
     <string name="card_pause">Pause</string>
     <string name="card_resume">Resume</string>
     <string name="card_swipe_done">Mark as done</string>
@@ -2013,6 +2025,11 @@
         <item>The Sound settings can now be listened to properly: the phone\'s alarm volume is a slider right there, so a sound can be chosen at the level it will actually arrive at; «Oírlo en continuo» plays it the way a full-screen reminder does, round and round (and stops itself after half a minute); and every one of those buttons turns into «Parar» while it is playing.</item>
     </string-array>
 
+    <string-array name="whats_new_0_228_0">
+        <item>New: pause until a day. A card\'s menu (hold it, or «⋯») has «Pause until a day…»: pick the day on the calendar and the reminder comes back by itself, that whole day included. It works for routines too, whose count goes on from where it stopped.</item>
+        <item>The card says until when it is paused, and the same menu changes the day. «Resume» still brings it back whenever you like.</item>
+        <item>If everything it had to ring for falls inside the pause, the calendar says so before you confirm.</item>
+    </string-array>
     <string-array name="whats_new_0_227_0">
         <item>Privacy guard: a tap anywhere on the covered screen now uncovers the reminder — no need to aim at the words. Silence is the one exception: it still silences, and leaves the words covered.</item>
     </string-array>

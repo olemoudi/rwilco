@@ -90,6 +90,8 @@ class VaultSchemaTest {
             "snoozedToRules",
             // Room v18: the moment a routine's owner said they would do it; older rows promised nothing.
             "plannedAt",
+            // Room v19: the day a pause lifts itself; older pauses stand until somebody lifts them.
+            "pausedUntil",
         )
 
         /** `firing_event` as Room v9 made it, carried in the vault since 0.168.0. */

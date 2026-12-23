@@ -15,6 +15,7 @@ import dev.rwilco.model.foldRepeats
 import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
@@ -105,6 +106,8 @@ data class ReminderEntity(
     val snoozedToRules: Boolean = false,
     /** When a routine's owner said they would do it (0.222.0); null (every older row) is no plan. */
     val plannedAt: Long? = null,
+    /** The day a pause lifts itself, as "2027-01-08"; null (every older row) is a pause with no end. */
+    val pausedUntil: String? = null,
 )
 
 /** The stored form of no recurrence, and what every row written before v5 gets. */
@@ -160,6 +163,8 @@ fun ReminderEntity.toDomain(zone: ZoneId = ZoneId.systemDefault()): Reminder = R
     contactWindow = decodeWindow(contactWindow),
     snoozedToRules = snoozedToRules,
     plannedAt = plannedAt?.let(Instant::ofEpochMilli),
+    // A day nobody can read is a pause with no day on it: still paused, still said on its card.
+    pausedUntil = pausedUntil?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
 ).foldRepeats(zone)
 
 fun Reminder.toEntity(): ReminderEntity = ReminderEntity(
@@ -196,6 +201,7 @@ fun Reminder.toEntity(): ReminderEntity = ReminderEntity(
     contactWindow = contactWindow?.let(::encodeWindow),
     snoozedToRules = snoozedToRules,
     plannedAt = plannedAt?.toEpochMilli(),
+    pausedUntil = pausedUntil?.toString(),
 )
 
 /** Day names, "WEDNESDAY,FRIDAY": plain text for the same reason [encodeIndices] is. */

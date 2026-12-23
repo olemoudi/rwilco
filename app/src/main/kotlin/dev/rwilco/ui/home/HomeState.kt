@@ -32,6 +32,7 @@ import dev.rwilco.model.TagFilter
 import dev.rwilco.model.TagPref
 import dev.rwilco.model.tagFilters
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import dev.rwilco.model.awaitingAnswer
@@ -248,6 +249,8 @@ data class ReminderCardUi(
     val triggers: List<TriggerRowUi>,
     val actions: Set<Action>,
     val paused: Boolean,
+    /** The day a pause lifts itself; null for one with no day on it, and for anything not paused. */
+    val pausedUntil: LocalDate? = null,
     /**
      * How this card's rules are read together, or null when there is only one of them and
      * there is no set to read.
@@ -496,6 +499,7 @@ fun buildHomeState(
             actions = reminder.actions,
             railTag = reminder.tags.firstOrNull(),
             paused = reminder.status == Status.PAUSED,
+            pausedUntil = reminder.pausedUntil?.takeIf { reminder.status == Status.PAUSED },
             // A paused reminder rings at no moment at all, so a snooze on it is not news.
             snoozedUntil = reminder.snoozedUntil?.takeIf { it > now && reminder.status == Status.ACTIVE },
             snoozedToPlace = reminder.snoozedToPlace?.takeIf { reminder.status == Status.ACTIVE },

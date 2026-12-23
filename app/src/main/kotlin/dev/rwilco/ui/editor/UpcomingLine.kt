@@ -88,9 +88,10 @@ fun UpcomingLine(
     widen: Trigger.Interval? = null,
     onWiden: () -> Unit = {},
 ) {
-    if (standing == Standing.Paused) {
+    if (standing is Standing.Paused) {
         Text(
-            text = stringResource(R.string.editor_standing_paused),
+            text = standing.until?.let { stringResource(R.string.editor_standing_paused_until, dayWord(rememberWords(), it, today)) }
+                ?: stringResource(R.string.editor_standing_paused),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

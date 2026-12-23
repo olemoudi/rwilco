@@ -26,6 +26,7 @@ import dev.rwilco.model.routineWaitingToStart
 import dev.rwilco.model.routinesFor
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
@@ -59,6 +60,8 @@ data class RoutineRowUi(
     /** The "Sí": the span has not run out. False is the "No" — the deadline has passed. */
     val done: Boolean,
     val paused: Boolean,
+    /** The day a pause lifts itself; null for one with no day on it, and for anything not paused. */
+    val pausedUntil: LocalDate? = null,
     /** Whether "posponer" is an answer right now: its deadline rang, or it is already put off. */
     val snoozeOffered: Boolean,
     val snoozed: Boolean,
@@ -140,6 +143,7 @@ fun buildRoutinesState(
             span = Duration.between(anchor, deadline),
             done = if (reminder.isContact) !reminder.contactOwed(now) else reminder.routineDone(now, zone, dayStart),
             paused = reminder.status == Status.PAUSED,
+            pausedUntil = reminder.pausedUntil?.takeIf { reminder.status == Status.PAUSED },
             snoozeOffered = reminder.awaitingAnswer(now) ||
                 (reminder.status == Status.ACTIVE && (reminder.snoozedUntil?.let { it > now } == true || reminder.snoozedToPlace != null)),
             snoozed = reminder.status == Status.ACTIVE && (reminder.snoozedUntil?.let { it > now } == true || reminder.snoozedToPlace != null),

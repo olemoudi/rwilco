@@ -67,8 +67,12 @@ interface ReminderDao {
      * bringing a reminder back is asking for it again, which is what stops a ring nobody
      * answered from keeping a place-as-state quiet for ever. See [Reminder.resumedAt].
      */
-    @Query("UPDATE reminder SET status = :status, updatedAt = :at, doneAt = :doneAt, resumedAt = COALESCE(:resumedAt, resumedAt), pausedAt = :pausedAt WHERE id = :id")
-    suspend fun setStatus(id: String, status: String, at: Long, doneAt: Long?, resumedAt: Long?, pausedAt: Long?)
+    @Query("UPDATE reminder SET status = :status, updatedAt = :at, doneAt = :doneAt, resumedAt = COALESCE(:resumedAt, resumedAt), pausedAt = :pausedAt, pausedUntil = :pausedUntil WHERE id = :id")
+    suspend fun setStatus(id: String, status: String, at: Long, doneAt: Long?, resumedAt: Long?, pausedAt: Long?, pausedUntil: String?)
+
+    /** Another day (or none) on a pause already standing: the pause itself, and what it froze, stay as they are. */
+    @Query("UPDATE reminder SET pausedUntil = :until WHERE id = :id AND status = 'PAUSED'")
+    suspend fun setPausedUntil(id: String, until: String?)
 
     /**
      * A routine brought back from a pause, in one write: the status, the resume stamp, the
@@ -77,7 +81,7 @@ interface ReminderDao {
      * leave an anchor already moved under a pause still standing — and the next resume would
      * move it again.
      */
-    @Query("UPDATE reminder SET status = 'ACTIVE', updatedAt = :at, resumedAt = :at, pausedAt = NULL, lastDealtAt = :anchor WHERE id = :id")
+    @Query("UPDATE reminder SET status = 'ACTIVE', updatedAt = :at, resumedAt = :at, pausedAt = NULL, pausedUntil = NULL, lastDealtAt = :anchor WHERE id = :id")
     suspend fun resumeRoutine(id: String, at: Long, anchor: Long)
 
     /**
@@ -90,7 +94,7 @@ interface ReminderDao {
      * One statement, for the reason the one above it is: a process dying between two writes must
      * not leave a start already moved under a pause still standing.
      */
-    @Query("UPDATE reminder SET status = 'ACTIVE', updatedAt = :at, resumedAt = :at, pausedAt = NULL, recurrence = :recurrence WHERE id = :id")
+    @Query("UPDATE reminder SET status = 'ACTIVE', updatedAt = :at, resumedAt = :at, pausedAt = NULL, pausedUntil = NULL, recurrence = :recurrence WHERE id = :id")
     suspend fun resumeRoutineStart(id: String, at: Long, recurrence: String)
 
     /**

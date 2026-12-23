@@ -27,7 +27,9 @@ fun readableExport(words: Words, reminders: List<Reminder>, today: LocalDate, de
         val why = reminderSummary(words, reminder, today, defaultTime)
         if (why.isNotBlank()) appendLine("  $why")
         if (reminder.tags.isNotEmpty()) appendLine("  " + reminder.tags.joinToString(" ") { "#$it" })
-        if (reminder.status == Status.PAUSED) appendLine("  " + words.get(R.string.export_text_paused))
+        if (reminder.status == Status.PAUSED) {
+            appendLine("  " + (reminder.pausedUntil?.let { words.get(R.string.export_text_paused_until, TimeText.dayDate(it, words.locale, today)) } ?: words.get(R.string.export_text_paused)))
+        }
         reminder.doneAt?.takeIf { reminder.status == Status.DONE }?.let { at ->
             appendLine("  " + words.get(R.string.export_text_done_on, TimeText.dayDate(at.atZone(zone).toLocalDate(), words.locale, today)))
         }

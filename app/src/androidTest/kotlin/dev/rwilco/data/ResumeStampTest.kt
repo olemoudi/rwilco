@@ -73,4 +73,49 @@ class ResumeStampTest {
 
         app.repository.delete(id)
     }
+
+    /**
+     * "Pausar hasta un día" (0.228.0), found over by a pass that came late: lifted as of the
+     * moment the pause ended, not of now — so what was due between the two is owed and rings.
+     */
+    @Test
+    fun aPauseWhoseDayHasComeIsLiftedAsOfThatDayAndRingsWhatItOwes() = runBlocking {
+        val zone = app.clock.zone
+        val now = app.clock.instant()
+        val yesterday = now.atZone(zone).toLocalDate().minusDays(1)
+        val owedAt = yesterday.atTime(0, 0)
+        val id = UUID.randomUUID().toString()
+        app.repository.save(
+            Reminder(
+                id = id,
+                text = "Paused until yesterday",
+                rules = listOf(TriggerRule(Trigger.AtDateTime(owedAt))),
+                actions = emptySet(),
+                createdAt = now.minusSeconds(10 * 86_400),
+                updatedAt = now.minusSeconds(10 * 86_400),
+            ),
+        )
+        app.repository.setStatus(id, Status.PAUSED)
+        val began = app.repository.get(id)!!.pausedAt
+        app.repository.pauseUntil(id, yesterday.plusDays(30))
+        val standing = app.repository.get(id)!!
+        assertEquals(yesterday.plusDays(30), standing.pausedUntil)
+        assertEquals("another day does not start the pause again", began, standing.pausedAt)
+
+        // As the row looks when the phone was off over the day: a pause begun last week, over since yesterday.
+        app.repository.save(standing.copy(pausedAt = now.minusSeconds(7 * 86_400), pausedUntil = yesterday))
+        app.scheduler.rearmAll()
+        val back = app.repository.get(id)!!
+        assertEquals(Status.ACTIVE, back.status)
+        assertNull(back.pausedAt)
+        assertNull(back.pausedUntil)
+        assertEquals("as of the day, not of now", owedAt.atZone(zone).toInstant(), back.resumedAt)
+
+        // Its alarm was set in the past, so it arrives by itself.
+        val deadline = System.currentTimeMillis() + 20_000
+        while (app.repository.get(id)?.lastFiredAt == null && System.currentTimeMillis() < deadline) kotlinx.coroutines.delay(200)
+        assertNotNull("the moment due after the pause is not lost", app.repository.get(id)?.lastFiredAt)
+
+        app.repository.delete(id)
+    }
 }

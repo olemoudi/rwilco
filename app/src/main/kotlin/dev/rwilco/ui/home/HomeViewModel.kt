@@ -116,6 +116,7 @@ import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import dev.rwilco.ui.components.PauseAsk
 import java.time.Clock
 import dev.rwilco.model.SnoozeOffer
 import dev.rwilco.model.snoozeTerms
@@ -124,6 +125,7 @@ import dev.rwilco.model.SnoozeTerms
 import dev.rwilco.model.SnoozeBoard
 import dev.rwilco.model.DEFAULT_SNOOZE_MINUTES
 import java.time.Instant
+import java.time.LocalDate
 import dev.rwilco.ui.settings.AlertReadiness
 import dev.rwilco.ui.settings.liveDismissals
 import dev.rwilco.geo.hereFix
@@ -172,7 +174,8 @@ sealed interface HomeEvent {
      * A reminder was paused or resumed ([paused] is where it ended up); [reminder] is the row
      * as it was, so the undo puts the status it had back.
      */
-    data class Paused(val reminder: Reminder, val paused: Boolean) : HomeEvent
+    /** Paused or resumed; [until] is the day a pause lifts itself, when it was given one. */
+    data class Paused(val reminder: Reminder, val paused: Boolean, val until: LocalDate? = null) : HomeEvent
 
     /**
      * A reminder was put off from Home until [until], or ([until] null) its snooze was taken
@@ -1336,7 +1339,36 @@ class HomeViewModel(
     }
 
     fun undoPause(event: HomeEvent.Paused) {
-        viewModelScope.launch { repository.setStatus(event.reminder.id, event.reminder.status) }
+        viewModelScope.launch {
+            // Back to a pause is back to its day too: see [ReminderRepository.pauseUntil].
+            if (event.reminder.status == Status.PAUSED) repository.pauseUntil(event.reminder.id, event.reminder.pausedUntil)
+            else repository.setStatus(event.reminder.id, event.reminder.status)
+        }
+    }
+
+    private val _pausing = MutableStateFlow<PauseAsk?>(null)
+
+    /** "Pausar hasta un día…", asked from the menu: the calendar is up while this is not null. */
+    val pausing: StateFlow<PauseAsk?> = _pausing
+
+    fun askPauseUntil(id: String) {
+        viewModelScope.launch { _pausing.value = repository.get(id)?.let { PauseAsk(it, store.settings.first()) } }
+    }
+
+    fun cancelPauseUntil() {
+        _pausing.value = null
+    }
+
+    fun pauseUntil(day: LocalDate) {
+        val id = _pausing.value?.reminder?.id ?: return
+        _pausing.value = null
+        viewModelScope.launch {
+            // Read again: it may have rung, or been dealt with, while the calendar was up.
+            val reminder = repository.get(id)?.takeIf { it.status != Status.DONE } ?: return@launch
+            repository.pauseUntil(id, day)
+            firing.paused(id)
+            events.send(HomeEvent.Paused(reminder, paused = true, until = day))
+        }
     }
 
     /**

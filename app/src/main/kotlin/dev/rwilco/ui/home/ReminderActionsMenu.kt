@@ -49,6 +49,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.EventNote
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.SkipNext
@@ -102,6 +103,8 @@ fun ReminderActionsMenu(
     onDone: () -> Unit,
     onSkip: () -> Unit = {},
     onPause: () -> Unit,
+    /** "Pausar hasta un día…" — or, on one already paused, the day it comes back. */
+    onPauseUntil: () -> Unit,
     onDelete: () -> Unit,
     onSnooze: (SnoozeOffer) -> Unit,
     /**
@@ -273,6 +276,12 @@ fun ReminderActionsMenu(
                             onClick = onCancelSnooze,
                         )
                     }
+                    ActionRow(
+                        icon = Icons.Outlined.DateRange,
+                        label = stringResource(if (paused) R.string.menu_resume_on else R.string.menu_pause_until),
+                        hint = stringResource(R.string.menu_pause_until_hint),
+                        onClick = onPauseUntil,
+                    )
                     // **The words are good for something** (0.135.0). A number in them could only be
                     // carried by eye into the dialer, and a link shared into the app could not be
                     // opened from anywhere. Rows only for what is actually there; the copy always.

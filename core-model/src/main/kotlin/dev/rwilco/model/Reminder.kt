@@ -2,6 +2,7 @@ package dev.rwilco.model
 
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
@@ -119,6 +120,12 @@ data class Reminder(
      * difference ([routineAnchorAfterPause]). Nothing else reads it.
      */
     val pausedAt: Instant? = null,
+    /**
+     * The day the pause now standing lifts itself, or null for one that stands until somebody
+     * lifts it. A date and not an instant: "hasta el viernes" is Friday wherever the phone is.
+     * See [pauseEndsAt].
+     */
+    val pausedUntil: LocalDate? = null,
     /**
      * «¿Cuándo lo haces?» (D2, 0.222.0): the moment a routine's owner said they would do it, before
      * its deadline. Until then its questions keep quiet; at it, one question is put ("dijiste

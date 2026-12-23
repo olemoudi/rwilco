@@ -342,7 +342,7 @@ fun EditorScreen(
     // for: it walks up to three moments. Not for a preset, which is a shape and rings nothing,
     // and not for one that rests, which rings nothing either until somebody lifts the pause.
     val upcoming = remember(rowToSave, state.defaultTime, state.dayStart, state.dayShape, state.asPreset, standing) {
-        if (state.asPreset || standing == Standing.Paused) emptyList()
+        if (state.asPreset || standing is Standing.Paused) emptyList()
         else upcomingMoments(rowToSave, now, zone, state.defaultTime, state.dayStart, state.dayShape)
     }
     // Nothing at all is coming. Only asked when the walk above already came back empty — which
@@ -353,7 +353,7 @@ fun EditorScreen(
         // Asked of the bare shape, as it always was: whether an arrangement can ever produce a
         // moment has nothing to do with what this row has been through. Not of one that rests —
         // its list is empty because of the pause, which is what the line says instead.
-        !state.asPreset && standing != Standing.Paused && upcoming.isEmpty() &&
+        !state.asPreset && standing !is Standing.Paused && upcoming.isEmpty() &&
             state.draft.toReminder(viewModel.draftId, now, now, Status.ACTIVE, zone = zone, shape = state.dayShape)
                 .cannotRing(now, zone, state.defaultTime, state.dayStart, state.dayShape)
     }

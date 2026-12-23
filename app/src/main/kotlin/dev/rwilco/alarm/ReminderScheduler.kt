@@ -34,6 +34,8 @@ import dev.rwilco.model.lapseAt
 import dev.rwilco.model.missedFire
 import dev.rwilco.model.netAlarmAt
 import dev.rwilco.model.nudgeAt
+import dev.rwilco.model.pauseEndsAt
+import dev.rwilco.model.roundOnResume
 import dev.rwilco.model.nextPrompt
 import dev.rwilco.model.nextWake
 import dev.rwilco.model.hushedByTheHour
@@ -42,7 +44,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 
@@ -83,6 +87,9 @@ class ReminderScheduler(
     /** And for a routine's question ("¿lo has hecho?") — a fourth, beside its deadline's. See Prompt.kt. */
     private val asking = Collections.synchronizedSet(mutableSetOf<String>())
 
+    /** And for a pause that lifts itself on its day — a fifth. See [liftEndedPauses]. */
+    private val unpausing = Collections.synchronizedSet(mutableSetOf<String>())
+
     /**
      * One pass at a time. A pass is a read of every row, a decision each, and a write of the
      * armed moment plus the alarm itself — and passes come from six doors (the launch, the
@@ -120,7 +127,7 @@ class ReminderScheduler(
         val dayStart = settings.dayStart
         val now = clock.instant()
         val zone = clock.zone
-        val open = runCatching { repository.openNow() }.getOrElse {
+        val open = runCatching { repository.openNow().let { if (liftEndedPauses(it, settings, now, zone)) repository.openNow() else it } }.getOrElse {
             Log.e(TAG, "could not read the reminders to arm", it)
             // Said out loud in the report, not only in logcat. A pass that cannot read the rows
             // arms nothing, cancels nothing and hands back no missed reminders — the whole pass
@@ -140,6 +147,7 @@ class ReminderScheduler(
         val mirrored = ArrayList<LockedWake>()
         for (reminder in open) {
             seen += reminder.id
+            armUnpause(reminder, reminder.pauseEndsAt(zone, settings.dayShape))
             // The safety net keeps an alarm of its own, and deliberately does not touch
             // [Reminder.armedFor]: that column means "a firing is owed at this moment", and a
             // net's moment recorded there would have the catch-up RING the reminder rather than
@@ -207,11 +215,69 @@ class ReminderScheduler(
         netHolds?.keepOnly(seen)
         for (id in lapsing.toList() - seen) cancelLapse(id)
         for (id in asking.toList() - seen) cancelAsk(id)
+        for (id in unpausing.toList() - seen) cancelUnpause(id)
         LockedMirror.update(context) { it.copy(wakes = mirrored) }
         Log.i(TAG, "armed ${seen.size} reminders, ${missed.size} missed")
         Diag.note("arm", "armed=${seen.size} missed=${missed.size} exact=${if (canScheduleExact()) "y" else "n"}")
         for (reminder in missed) Diag.note("arm", "r=${reminder.id.take(8)} missed its moment ${reminder.armedFor} (rule ${reminder.armedRule})")
         missed
+    }
+
+    /**
+     * Every pause whose day has come ("pausar hasta el viernes"), lifted; whether any was.
+     *
+     * Here and not only at its own alarm, so that every door that re-arms — the boot, the launch,
+     * the six-hourly worker, a change of zone — lifts one whose alarm never arrived. And **as of
+     * the moment the pause ended**, not of now: a phone off until ten on that Friday owes the ring
+     * at nine, so a moment already gone is written as armed and its alarm set in the past, which
+     * is delivered at once, or caught up like any other missed one.
+     */
+    private suspend fun liftEndedPauses(open: List<Reminder>, settings: AppSettings, now: Instant, zone: ZoneId): Boolean {
+        var lifted = false
+        for (listed in open) {
+            val end = listed.pauseEndsAt(zone, settings.dayShape)?.takeIf { it <= now } ?: continue
+            runCatching {
+                // Read again: it may have been resumed, or given another day, since the list was.
+                val reminder = repository.get(listed.id)?.takeIf { it.status == Status.PAUSED && it.pausedUntil == listed.pausedUntil } ?: return@runCatching
+                val at = maxOf(end, reminder.pausedAt ?: end)
+                repository.setStatus(
+                    reminder.id,
+                    Status.ACTIVE,
+                    roundOnResume = { it.roundOnResume(at, zone, settings.defaultTime, settings.dayStart, settings.dayShape) },
+                    now = at,
+                )
+                lifted = true
+                Diag.note("arm", "r=${reminder.id.take(8)} its pause until ${reminder.pausedUntil} is over: resumed as of $at")
+                val back = repository.get(reminder.id) ?: return@runCatching
+                // A breath before: the rules answer with moments strictly after the one they are given.
+                val owed = nextWake(back, at.minusMillis(1), zone, settings.defaultTime, settings.dayStart, settings.dayShape)?.takeIf { it.at <= now }
+                if (owed != null) {
+                    repository.setArmedFor(back.id, owed.at, owed.ruleIndex)
+                    arm(back.id, owed)
+                }
+            }.onFailure {
+                Log.e(TAG, "could not lift the pause of ${listed.id}", it)
+                Diag.note("arm", "r=${listed.id.take(8)} its pause could NOT be lifted (${it::class.simpleName})")
+            }
+        }
+        return lifted
+    }
+
+    /** The end of a pause with a day on it, or nothing. Inexact, like the net's: what it lifts is lifted as of its own moment. */
+    private fun armUnpause(reminder: Reminder, at: Instant?) {
+        if (at == null) {
+            if (reminder.id in unpausing) cancelUnpause(reminder.id)
+            return
+        }
+        runCatching {
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), unpauseIntent(reminder.id))
+            unpausing += reminder.id
+        }.onFailure { Log.e(TAG, "could not arm the end of the pause of ${reminder.id}", it) }
+    }
+
+    private fun cancelUnpause(id: String) {
+        runCatching { alarms.cancel(unpauseIntent(id)) }
+        unpausing -= id
     }
 
     private fun cancelRing(id: String) {
@@ -438,6 +504,14 @@ class ReminderScheduler(
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
+    /** The end of a pause, told apart the same way. */
+    private fun unpauseIntent(id: String): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        0,
+        Intent(context, AlarmReceiver::class.java).setData(unpauseUri(id)),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
     companion object {
         private const val TAG = "RwilcoAlarms"
 
@@ -471,6 +545,11 @@ class ReminderScheduler(
         fun askUri(id: String) = "rwilco://ask/$id".toUri()
 
         fun isAsk(intent: Intent): Boolean = intent.data?.host == "ask"
+
+        /** A pause's day arriving, under its own URI for the same reason the net has one. */
+        fun unpauseUri(id: String) = "rwilco://unpause/$id".toUri()
+
+        fun isUnpause(intent: Intent): Boolean = intent.data?.host == "unpause"
 
         fun ruleIndexOf(intent: Intent): Int? = intent.getIntExtra(EXTRA_RULE, -1).takeIf { it >= 0 }
 
@@ -564,6 +643,8 @@ class ReminderScheduler(
             reminder.contactCloseness,
             reminder.contactDays,
             reminder.contactWindow,
+            // Another day on a pause already standing changes nothing else in here.
+            reminder.pausedUntil,
         )
     }
 
@@ -611,5 +692,6 @@ class ReminderScheduler(
         val contactCloseness: Closeness? = null,
         val contactDays: Set<java.time.DayOfWeek>? = null,
         val contactWindow: DayWindow? = null,
+        val pausedUntil: LocalDate? = null,
     )
 }

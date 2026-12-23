@@ -674,6 +674,20 @@ hours span to the minute (the ring is written when the alarm *arrives*, a moment
 and `rulesLookFrom` looks from a breath before the rest, because the rules want moments strictly
 after where they start. "A las 9, y vuelve cada 24 h desde que suena" landed its rest exactly on
 nine — or just past it — and rang every other day.
+**A pause can carry the day it lifts itself** (0.228.0, the owner's ask; `Pause.kt`):
+`pausedUntil` (Room v19) is a local date, not an instant, so "hasta el viernes" is Friday in
+whatever zone the phone is in. **The day named is the first whole day it rings again**: the pause
+ends at that day's midnight, except for what would ring *because* it was lifted then — a place read
+as a state, a bare span, a routine's count — which comes back at the hour somebody is up
+(`pauseEndsOn`). The lifting is the re-arm pass's own first step
+(`ReminderScheduler.liftEndedPauses`), with an inexact alarm (`rwilco://unpause/`) to bring a pass
+round on the day, so a boot or the six-hourly worker lifts one whose alarm never came. It is
+lifted **as of the moment the pause ended**: `resumedAt` is that moment and not now, and a ring
+already due since (the phone was off until ten, the reminder is at nine) is written as armed and
+rung late rather than lost. Giving a standing pause another day moves only the day
+(`ReminderRepository.pauseUntil`): `pausedAt` is where a routine's count froze. Asked from the held
+menu (`PauseUntilSheet`), which says when a one-shot's only moment falls inside the pause
+(`pauseLeavesNothing`) and lets it be. `PauseUntilTest` and `ResumeStampTest` pin it.
 **A span's moment that fell due during a pause is not owed** (0.206.0, a beta tester's report):
 `recurrenceMoment` counts the span again from `resumedAt` when the moment it worked out is
 before the resume and was never rung. "Cada 3 h", done at noon, paused at one and resumed the

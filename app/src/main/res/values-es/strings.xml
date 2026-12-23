@@ -323,7 +323,7 @@
     <string name="guide_title">Cómo funciona esto</string>
     <string name="guide_hint">Los gestos, y qué es cada tipo de recordatorio</string>
     <string name="guide_cards_title">Las tarjetas</string>
-    <string name="guide_cards_body">Desliza una tarjeta a la derecha y mantén para marcarla hecha; a la izquierda y mantén para borrarla — un borrado se puede deshacer durante un minuto. Mantener pulsado abre su menú: posponer, pausar, saltar la próxima, clonar, guardar como preset. Un toque pliega la tarjeta; la grande de arriba se abre en vez de plegarse, porque es de la que te está hablando la pantalla.</string>
+    <string name="guide_cards_body">Desliza una tarjeta a la derecha y mantén para marcarla hecha; a la izquierda y mantén para borrarla — un borrado se puede deshacer durante un minuto. Mantener pulsado abre su menú: posponer, pausar (hasta un día, si quieres), saltar la próxima, clonar, guardar como preset. Un toque pliega la tarjeta; la grande de arriba se abre en vez de plegarse, porque es de la que te está hablando la pantalla.</string>
     <string name="guide_routines_title">Rutinas</string>
     <string name="guide_routines_body">Una rutina no es una cita. Lo que importa es cuánto hace desde la última vez, y lo único que vuelve a empezar la cuenta es hacerla: «mover el coche, cada 3 semanas desde la última vez». Viven en su propia pantalla, detrás de la puerta de Home, y preguntan si lo has hecho en vez de sonar por un momento concreto.</string>
     <string name="guide_contacts_title">Keep in touch</string>
@@ -373,6 +373,18 @@
     <string name="home_section_paused">En pausa</string>
 
     <!-- Reminder cards -->
+    <string name="home_paused_until">Pausado hasta %1$s</string>
+    <string name="routines_paused_until_snack">Pausada hasta %1$s</string>
+    <string name="routines_paused_until">en pausa hasta %1$s</string>
+    <string name="editor_standing_paused_until">En pausa. Vuelve por su cuenta: %1$s</string>
+    <string name="export_text_paused_until">en pausa hasta %1$s</string>
+    <string name="menu_pause_until">Pausar hasta un día…</string>
+    <string name="menu_resume_on">Elegir el día en que vuelve…</string>
+    <string name="menu_pause_until_hint">Ese día vuelve por su cuenta</string>
+    <string name="pause_until_title">Pausar hasta</string>
+    <string name="pause_until_reads">Vuelve a sonar a partir de este día incluido: %1$s.</string>
+    <string name="pause_until_reads_routine">Vuelve este día: %1$s. Su cuenta sigue donde se paró.</string>
+    <string name="pause_until_leaves_nothing">Todo lo que tenía que sonar cae dentro de la pausa: al volver no sonará.</string>
     <string name="card_pause">Pausar</string>
     <string name="card_resume">Reanudar</string>
     <string name="card_swipe_done">Marcar como hecho</string>
@@ -1998,6 +2010,11 @@
         <item>Los ajustes de sonido ya se pueden escuchar en condiciones: el volumen de alarma del móvil es un deslizador ahí mismo, para elegir un sonido al volumen al que va a llegar de verdad; «Oírlo en continuo» lo reproduce como lo hace un aviso a pantalla completa, una y otra vez (y se para solo a los treinta segundos); y cada uno de esos botones pasa a ser «Parar» mientras suena.</item>
     </string-array>
 
+    <string-array name="whats_new_0_228_0">
+        <item>Nuevo: pausar hasta un día. El menú de una tarjeta (mantenla pulsada, o «⋯») tiene «Pausar hasta un día…»: eliges el día en el calendario y el recordatorio vuelve por su cuenta, con ese día entero incluido. También vale para las rutinas, cuya cuenta sigue donde se paró.</item>
+        <item>La tarjeta dice hasta cuándo está en pausa, y el mismo menú cambia el día. «Reanudar» sigue trayéndolo de vuelta cuando quieras.</item>
+        <item>Si todo lo que tenía que sonar cae dentro de la pausa, el calendario lo avisa antes de confirmar.</item>
+    </string-array>
     <string-array name="whats_new_0_227_0">
         <item>Guarda de privacidad: ahora un toque en cualquier parte de la pantalla tapada destapa el recordatorio, sin tener que apuntar al texto. La única excepción es Silenciar: sigue silenciando y deja el texto tapado.</item>
     </string-array>

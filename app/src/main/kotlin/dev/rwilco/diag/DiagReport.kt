@@ -328,6 +328,7 @@ private fun Reminder.stateLine(now: Instant, zone: ZoneId, settings: AppSettings
     if (nudgedAt != null) append(" nudged=${stampOf(nudgedAt)}")
     if (askedAt != null) append(" asked=${stampOf(askedAt)}")
     if (pausedAt != null) append(" paused=${stampOf(pausedAt)}")
+    if (pausedUntil != null) append(" until=$pausedUntil")
     if (status == Status.ACTIVE) {
         val next = nextFire(this@stateLine, now, zone, settings.defaultTime, settings.dayStart, settings.dayShape)
         val wake = nextWake(this@stateLine, now, zone, settings.defaultTime, settings.dayStart, settings.dayShape)

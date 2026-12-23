@@ -15,6 +15,7 @@ import java.time.Clock
 import dev.rwilco.model.Trigger
 import dev.rwilco.model.ReminderCodec
 import java.time.Instant
+import java.time.LocalDate
 
 /**
  * The domain's view of persistence. Reactive for the screens, suspend for one-shot writes; Room
@@ -114,6 +115,10 @@ class ReminderRepository(
     suspend fun setStatus(
         id: String,
         status: Status,
+        /** The day a pause being written lifts itself; see [pauseUntil]. */
+        pausedUntil: LocalDate? = null,
+        /** When it happened: now, or the moment a pause with a day on it ended, however late it is lifted. */
+        now: Instant = clock.instant(),
         /**
          * The round a lifted pause comes back into ([dev.rwilco.model.roundOnResume]), worked out
          * by a caller that has the settings: written before the status, so nothing ever arms the
@@ -121,7 +126,6 @@ class ReminderRepository(
          */
         roundOnResume: (Reminder) -> Reminder? = { null },
     ) {
-        val now = clock.instant()
         if (status == Status.ACTIVE) {
             val resuming = get(id)?.takeIf { it.status != Status.ACTIVE }
             resuming?.let(roundOnResume)?.let { round ->
@@ -152,7 +156,17 @@ class ReminderRepository(
         }
         val at = now.toEpochMilli()
         // Stamped only on the way back to ACTIVE: see [ReminderDao.setStatus].
-        dao.setStatus(id, status.name, at, if (status == Status.DONE) at else null, at.takeIf { status == Status.ACTIVE }, at.takeIf { status == Status.PAUSED })
+        dao.setStatus(id, status.name, at, if (status == Status.DONE) at else null, at.takeIf { status == Status.ACTIVE }, at.takeIf { status == Status.PAUSED }, pausedUntil?.toString()?.takeIf { status == Status.PAUSED })
+    }
+
+    /**
+     * Paused until [day], or with no day at all. On a reminder already paused only the day moves:
+     * writing the pause again would start it now, and a routine's count is frozen where the first
+     * one began.
+     */
+    suspend fun pauseUntil(id: String, day: LocalDate?) {
+        if (get(id)?.status == Status.PAUSED) dao.setPausedUntil(id, day?.toString())
+        else setStatus(id, Status.PAUSED, pausedUntil = day)
     }
 
     suspend fun delete(id: String) = dao.delete(id)
