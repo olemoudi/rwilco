@@ -66,6 +66,27 @@ fun TagNameDialog(
     existing: List<String> = emptyList(),
     onPickExisting: (String) -> Unit = {},
 ) {
+    val scheme = MaterialTheme.colorScheme
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = scheme.surfaceContainer,
+            border = BorderStroke(Tokens.strokes.edge, scheme.outlineVariant),
+            modifier = Modifier.fillMaxWidth(0.92f),
+        ) {
+            TagNameForm(onConfirm, onDismiss, existing, onPickExisting)
+        }
+    }
+}
+
+/** What the dialog holds, on its own for the panel that is a dialog already (0.230.0): there it is a step, not a second window. */
+@Composable
+fun TagNameForm(
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+    existing: List<String> = emptyList(),
+    onPickExisting: (String) -> Unit = {},
+) {
     var name by rememberSaveable { mutableStateOf("") }
     val alike = remember(existing, name) { tagsLike(existing, name) }
     val focusRequester = remember { FocusRequester() }
@@ -82,72 +103,63 @@ fun TagNameDialog(
         if (name.isNotBlank()) onConfirm(name.trim())
     }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            color = scheme.surfaceContainer,
-            border = BorderStroke(Tokens.strokes.edge, scheme.outlineVariant),
-            modifier = Modifier.fillMaxWidth(0.92f),
-        ) {
-            Column(modifier = Modifier.padding(spacing.lg)) {
-                Text(stringResource(R.string.editor_new_tag), style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(spacing.md))
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    placeholder = { Text(stringResource(R.string.editor_new_tag_hint)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { commit() }),
-                    shape = MaterialTheme.shapes.small,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = scheme.outline,
-                        unfocusedBorderColor = scheme.outlineVariant,
-                        cursorColor = scheme.primary,
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag(TAG_NAME_FIELD_TAG)
-                        .focusRequester(focusRequester),
-                )
-                if (alike.isNotEmpty()) {
-                    Spacer(Modifier.height(spacing.sm))
-                    Text(
-                        text = stringResource(R.string.editor_new_tag_exists),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = scheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(spacing.xs))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                        verticalArrangement = Arrangement.spacedBy(spacing.sm),
-                    ) {
-                        for (tag in alike) {
-                            TagChip(label = tag, selected = false, onClick = { onPickExisting(tag) }, tint = tagColor(tag))
-                        }
-                    }
-                }
-                Spacer(Modifier.height(spacing.md))
-                Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm), modifier = Modifier.fillMaxWidth()) {
-                    TextButton(
-                        onClick = onDismiss,
-                        colors = ButtonDefaults.textButtonColors(contentColor = scheme.onSurfaceVariant),
-                        modifier = Modifier.heightIn(min = Tokens.sizes.control),
-                    ) { Text(stringResource(R.string.sheet_cancel)) }
-                    Button(
-                        onClick = { commit() },
-                        enabled = name.isNotBlank(),
-                        shape = MaterialTheme.shapes.medium,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = scheme.onSurface,
-                            contentColor = scheme.surface,
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = Tokens.sizes.control),
-                    ) { Text(stringResource(R.string.sheet_add), style = MaterialTheme.typography.titleMedium) }
+    Column(modifier = Modifier.padding(spacing.lg)) {
+        Text(stringResource(R.string.editor_new_tag), style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(spacing.md))
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            placeholder = { Text(stringResource(R.string.editor_new_tag_hint)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { commit() }),
+            shape = MaterialTheme.shapes.small,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = scheme.outline,
+                unfocusedBorderColor = scheme.outlineVariant,
+                cursorColor = scheme.primary,
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(TAG_NAME_FIELD_TAG)
+                .focusRequester(focusRequester),
+        )
+        if (alike.isNotEmpty()) {
+            Spacer(Modifier.height(spacing.sm))
+            Text(
+                text = stringResource(R.string.editor_new_tag_exists),
+                style = MaterialTheme.typography.labelMedium,
+                color = scheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(spacing.xs))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(spacing.sm),
+            ) {
+                for (tag in alike) {
+                    TagChip(label = tag, selected = false, onClick = { onPickExisting(tag) }, tint = tagColor(tag))
                 }
             }
+        }
+        Spacer(Modifier.height(spacing.md))
+        Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm), modifier = Modifier.fillMaxWidth()) {
+            TextButton(
+                onClick = onDismiss,
+                colors = ButtonDefaults.textButtonColors(contentColor = scheme.onSurfaceVariant),
+                modifier = Modifier.heightIn(min = Tokens.sizes.control),
+            ) { Text(stringResource(R.string.sheet_cancel)) }
+            Button(
+                onClick = { commit() },
+                enabled = name.isNotBlank(),
+                shape = MaterialTheme.shapes.medium,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = scheme.onSurface,
+                    contentColor = scheme.surface,
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = Tokens.sizes.control),
+            ) { Text(stringResource(R.string.sheet_add), style = MaterialTheme.typography.titleMedium) }
         }
     }
 }

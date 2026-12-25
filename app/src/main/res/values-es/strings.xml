@@ -2008,6 +2008,9 @@
         <item>Los ajustes de sonido ya se pueden escuchar en condiciones: el volumen de alarma del móvil es un deslizador ahí mismo, para elegir un sonido al volumen al que va a llegar de verdad; «Oírlo en continuo» lo reproduce como lo hace un aviso a pantalla completa, una y otra vez (y se para solo a los treinta segundos); y cada uno de esos botones pasa a ser «Parar» mientras suena.</item>
     </string-array>
 
+    <string-array name="whats_new_0_230_0">
+        <item>Escribir una etiqueta nueva desde «Tus etiquetas» se hace dentro de ese panel, no en otra ventana encima.</item>
+    </string-array>
     <string-array name="whats_new_0_229_0">
         <item>Menos ventanas encima de ventanas. «¿Descartar los cambios?» se pregunta al pie de la propia hoja, con el formulario a la vista, y quitar una etiqueta o una frase sugerida se pregunta en su misma fila.</item>
         <item>El menú de una tarjeta es más corto: llamar, abrir el enlace y copiar ya no se explican.</item>

@@ -53,6 +53,7 @@ data class Release(
  * brought the notes back, so a phone that last saw 0.20.0 is told once what happened since.
  */
 val RELEASES: List<Release> = listOf(
+    Release(versionCode = 294, name = "0.230.0", bulletsRes = R.array.whats_new_0_230_0),
     Release(versionCode = 293, name = "0.229.0", bulletsRes = R.array.whats_new_0_229_0),
     Release(versionCode = 292, name = "0.228.0", bulletsRes = R.array.whats_new_0_228_0),
     Release(versionCode = 291, name = "0.227.0", bulletsRes = R.array.whats_new_0_227_0),

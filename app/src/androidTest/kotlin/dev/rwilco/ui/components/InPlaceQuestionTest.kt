@@ -6,8 +6,11 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.rwilco.R
@@ -78,6 +81,40 @@ class InPlaceQuestionTest {
         rule.onAllNodesWithContentDescription(bin)[0].performClick()
         rule.onNodeWithText(s(R.string.curate_remove_confirm)).performClick()
         assertEquals(listOf("casa"), removed)
+    }
+
+    @Test
+    fun aNewTagIsWrittenInsideThePanel() {
+        val created = mutableListOf<String>()
+        var closed = 0
+        rule.setContent {
+            RwilcoTheme(haptics = false) {
+                TagsPanel(
+                    tags = listOf(TagRow("casa", pinned = false, onHome = true)),
+                    onTogglePin = {}, onRename = { _, _ -> }, onDelete = {}, onCreate = { created += it }, onDismiss = { closed++ },
+                )
+            }
+        }
+        val title = s(R.string.curate_tags_title)
+        rule.onNodeWithText(s(R.string.editor_new_tag)).performClick()
+        rule.onNodeWithTag(TAG_NAME_FIELD_TAG).performTextInput("cas")
+        // The step stands where the list was: one window, and "casa" offered as already there.
+        rule.onNodeWithText(title).assertDoesNotExist()
+        rule.onNodeWithText("casa").assertIsDisplayed()
+        shot("tags-new")
+        rule.onNodeWithText(s(R.string.sheet_cancel)).performClick()
+        rule.onNodeWithText(title).assertIsDisplayed()
+        rule.onNodeWithText(s(R.string.editor_new_tag)).performClick()
+        rule.onNodeWithTag(TAG_NAME_FIELD_TAG).performTextInput("jardín")
+        rule.onNodeWithText(s(R.string.sheet_add)).performClick()
+        rule.onNodeWithText(title).assertIsDisplayed()
+        assertEquals(listOf("jardín"), created)
+        // Back with a name half written: the first closes the keyboard at most, none closes the panel.
+        rule.onNodeWithText(s(R.string.editor_new_tag)).performClick()
+        back()
+        if (rule.onAllNodesWithText(title).fetchSemanticsNodes().isEmpty()) back()
+        rule.onNodeWithText(title).assertIsDisplayed()
+        assertEquals(0, closed)
     }
 
     private fun back() {

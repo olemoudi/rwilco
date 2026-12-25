@@ -53,7 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.rwilco.R
-import dev.rwilco.ui.components.TagNameDialog
+import dev.rwilco.ui.components.TagNameForm
 import dev.rwilco.ui.components.scrollFade
 import dev.rwilco.ui.theme.Tokens
 import dev.rwilco.ui.theme.tagColor
@@ -90,8 +90,15 @@ fun TagsPanel(
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
     var naming by rememberSaveable { mutableStateOf(false) }
 
-    // Back answers the question in the row first, when there is one.
-    Dialog(onDismissRequest = { if (removing != null) removing = null else onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    // Back undoes the last step first: the name being written, then the question in a row.
+    fun back() {
+        when {
+            naming -> naming = false
+            removing != null -> removing = null
+            else -> onDismiss()
+        }
+    }
+    Dialog(onDismissRequest = ::back, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
             color = scheme.surfaceContainer,
@@ -100,6 +107,20 @@ fun TagsPanel(
                 .fillMaxWidth(0.92f)
                 .heightIn(max = Tokens.sizes.dialogMax),
         ) {
+            if (naming) {
+                TagNameForm(
+                    onConfirm = { name ->
+                        naming = false
+                        onCreate(name)
+                    },
+                    onDismiss = { naming = false },
+                    // The ones already here, as the name is typed: taking one makes nothing, because it
+                    // exists — which is the point of showing it before "Compras" joins "Compra".
+                    existing = tags.map { it.name },
+                    onPickExisting = { naming = false },
+                )
+                return@Surface
+            }
             Column(modifier = Modifier.padding(spacing.lg)) {
                 Text(stringResource(R.string.curate_tags_title), style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.height(spacing.sm))
@@ -160,7 +181,11 @@ fun TagsPanel(
                 Spacer(Modifier.height(spacing.md))
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm), modifier = Modifier.fillMaxWidth()) {
                     TextButton(
-                        onClick = { naming = true },
+                        onClick = {
+                            editing = null
+                            removing = null
+                            naming = true
+                        },
                         colors = ButtonDefaults.textButtonColors(contentColor = scheme.onSurface),
                         modifier = Modifier.heightIn(min = Tokens.sizes.touch),
                     ) {
@@ -177,19 +202,6 @@ fun TagsPanel(
                 }
             }
         }
-    }
-    if (naming) {
-        TagNameDialog(
-            onConfirm = { name ->
-                naming = false
-                onCreate(name)
-            },
-            onDismiss = { naming = false },
-            // The ones already here, as the name is typed: taking one makes nothing, because it
-            // exists — which is the point of showing it before "Compras" joins "Compra".
-            existing = tags.map { it.name },
-            onPickExisting = { naming = false },
-        )
     }
 }
 

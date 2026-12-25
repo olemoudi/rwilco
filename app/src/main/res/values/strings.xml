@@ -2023,6 +2023,9 @@
         <item>The Sound settings can now be listened to properly: the phone\'s alarm volume is a slider right there, so a sound can be chosen at the level it will actually arrive at; «Oírlo en continuo» plays it the way a full-screen reminder does, round and round (and stops itself after half a minute); and every one of those buttons turns into «Parar» while it is playing.</item>
     </string-array>
 
+    <string-array name="whats_new_0_230_0">
+        <item>Writing a new tag from «Your tags» happens inside that panel, not in another window on top of it.</item>
+    </string-array>
     <string-array name="whats_new_0_229_0">
         <item>Fewer windows on top of windows. «Discard changes?» is asked at the foot of the sheet itself, with the form still in sight, and removing a tag or a suggested phrase is asked in its own row.</item>
         <item>The card\'s menu is shorter: call, open the link and copy no longer explain themselves.</item>
