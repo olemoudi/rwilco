@@ -1,6 +1,6 @@
 package dev.rwilco.ui.editor
 
-import dev.rwilco.ui.components.ConfirmRemoveRow
+import dev.rwilco.ui.components.ConfirmRow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -99,9 +99,10 @@ fun CuratePanel(
                 ) {
                     items(items, key = { it }) { item ->
                         if (removing == item) {
-                            ConfirmRemoveRow(
+                            ConfirmRow(
                                 title = stringResource(R.string.curate_text_remove_title, item),
                                 body = stringResource(R.string.curate_text_remove_body),
+                                confirmLabel = stringResource(R.string.curate_remove_confirm),
                                 onCancel = { removing = null },
                                 onConfirm = {
                                     removing = null

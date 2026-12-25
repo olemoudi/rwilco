@@ -6,11 +6,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -26,9 +30,13 @@ import dev.rwilco.ui.theme.Tokens
  * question the way it already turns into a field to be renamed.
  */
 @Composable
-fun ConfirmRemoveRow(title: String, body: String, onCancel: () -> Unit, onConfirm: () -> Unit) {
+fun ConfirmRow(title: String, body: String, confirmLabel: String, onCancel: () -> Unit, onConfirm: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = Tokens.spacing.sm)) {
+    // The question is taller than the row it replaces: on the last one of a long list its buttons
+    // would open under the edge.
+    val inView = remember { BringIntoViewRequester() }
+    LaunchedEffect(Unit) { inView.bringIntoView() }
+    Column(modifier = Modifier.fillMaxWidth().bringIntoViewRequester(inView).padding(vertical = Tokens.spacing.sm)) {
         Column(modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
             Text(body, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
@@ -43,7 +51,7 @@ fun ConfirmRemoveRow(title: String, body: String, onCancel: () -> Unit, onConfir
                 onClick = onConfirm,
                 colors = ButtonDefaults.textButtonColors(contentColor = scheme.error),
                 modifier = Modifier.heightIn(min = Tokens.sizes.touch),
-            ) { Text(stringResource(R.string.curate_remove_confirm)) }
+            ) { Text(confirmLabel) }
         }
     }
 }

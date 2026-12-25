@@ -1,6 +1,6 @@
 package dev.rwilco.ui.home
 
-import dev.rwilco.ui.components.ConfirmRemoveRow
+import dev.rwilco.ui.components.ConfirmRow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -83,6 +84,10 @@ fun TagsPanel(
     onDelete: (String) -> Unit,
     onCreate: (String) -> Unit,
     onDismiss: () -> Unit,
+    /** A rename that would merge two tags, asked in the row being renamed; null while there is none. */
+    merging: HomeViewModel.TagMergeAsk? = null,
+    onMergeConfirm: () -> Unit = {},
+    onMergeCancel: () -> Unit = {},
 ) {
     val spacing = Tokens.spacing
     val scheme = MaterialTheme.colorScheme
@@ -94,6 +99,7 @@ fun TagsPanel(
     fun back() {
         when {
             naming -> naming = false
+            merging != null -> onMergeCancel()
             removing != null -> removing = null
             else -> onDismiss()
         }
@@ -149,10 +155,19 @@ fun TagsPanel(
                         .verticalScroll(scroll),
                 ) {
                     for (tag in tags) {
-                        if (removing == tag.name) {
-                            ConfirmRemoveRow(
+                        if (merging?.from == tag.name) {
+                            ConfirmRow(
+                                title = stringResource(R.string.curate_tag_merge_title, merging.from, merging.to),
+                                body = pluralStringResource(R.plurals.curate_tag_merge_body, merging.count, merging.count, merging.to),
+                                confirmLabel = stringResource(R.string.curate_tag_merge_confirm),
+                                onCancel = onMergeCancel,
+                                onConfirm = onMergeConfirm,
+                            )
+                        } else if (removing == tag.name) {
+                            ConfirmRow(
                                 title = stringResource(R.string.curate_tag_remove_title, tag.name),
                                 body = stringResource(R.string.curate_tag_remove_body),
+                                confirmLabel = stringResource(R.string.curate_remove_confirm),
                                 onCancel = { removing = null },
                                 onConfirm = {
                                     removing = null
@@ -172,8 +187,14 @@ fun TagsPanel(
                             TagPanelRow(
                                 tag = tag,
                                 onTogglePin = { onTogglePin(tag.name) },
-                                onEdit = { editing = tag.name },
-                                onRemove = { removing = tag.name },
+                                onEdit = {
+                                    onMergeCancel()
+                                    editing = tag.name
+                                },
+                                onRemove = {
+                                    onMergeCancel()
+                                    removing = tag.name
+                                },
                             )
                         }
                     }
@@ -182,6 +203,7 @@ fun TagsPanel(
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm), modifier = Modifier.fillMaxWidth()) {
                     TextButton(
                         onClick = {
+                            onMergeCancel()
                             editing = null
                             removing = null
                             naming = true

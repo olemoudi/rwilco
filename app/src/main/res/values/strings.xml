@@ -2023,6 +2023,9 @@
         <item>The Sound settings can now be listened to properly: the phone\'s alarm volume is a slider right there, so a sound can be chosen at the level it will actually arrive at; «Oírlo en continuo» plays it the way a full-screen reminder does, round and round (and stops itself after half a minute); and every one of those buttons turns into «Parar» while it is playing.</item>
     </string-array>
 
+    <string-array name="whats_new_0_231_0">
+        <item>Renaming a tag to one that already exists asks whether to merge them in the tag\'s own row, not in another window on top of the panel.</item>
+    </string-array>
     <string-array name="whats_new_0_230_0">
         <item>Writing a new tag from «Your tags» happens inside that panel, not in another window on top of it.</item>
     </string-array>

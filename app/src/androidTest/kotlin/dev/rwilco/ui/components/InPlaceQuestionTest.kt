@@ -3,6 +3,9 @@ package dev.rwilco.ui.components
 import android.accessibilityservice.AccessibilityService
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -10,10 +13,12 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.rwilco.R
+import dev.rwilco.ui.home.HomeViewModel
 import dev.rwilco.ui.home.TagRow
 import dev.rwilco.ui.home.TagsPanel
 import dev.rwilco.ui.theme.RwilcoTheme
@@ -117,11 +122,41 @@ class InPlaceQuestionTest {
         assertEquals(0, closed)
     }
 
+    @Test
+    fun aMergeIsAskedInTheRowEvenAtTheEndOfALongList() {
+        val names = (1..20).map { "tag$it" }
+        var ask by mutableStateOf<HomeViewModel.TagMergeAsk?>(null)
+        var merged = 0
+        var closed = 0
+        rule.setContent {
+            RwilcoTheme(haptics = false) {
+                TagsPanel(
+                    tags = names.map { TagRow(it, pinned = false, onHome = true) },
+                    onTogglePin = {}, onRename = { _, _ -> }, onDelete = {}, onCreate = {}, onDismiss = { closed++ },
+                    merging = ask, onMergeConfirm = { merged++ }, onMergeCancel = { ask = null },
+                )
+            }
+        }
+        rule.onNodeWithText("tag20").performScrollTo()
+        ask = HomeViewModel.TagMergeAsk("tag20", "tag1", 3)
+        rule.waitForIdle()
+        shot("tags-merge")
+        rule.onNodeWithText(s(R.string.curate_tag_merge_title, "tag20", "tag1")).assertIsDisplayed()
+        rule.onNodeWithText(s(R.string.curate_tag_merge_confirm)).assertIsDisplayed().performClick()
+        assertEquals(1, merged)
+        // Back takes the question back and leaves the panel open.
+        back()
+        assertEquals(null, ask)
+        assertEquals(0, closed)
+    }
+
     private fun back() {
         rule.waitForIdle()
         InstrumentationRegistry.getInstrumentation().uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
         // The key goes round by the system, which Compose's idling knows nothing about.
         Thread.sleep(700)
+        // Said at once: with no activity there are no frames, and a waitUntil never times out.
+        check(!rule.activity.isFinishing) { "Back closed the screen under the panel" }
         rule.waitForIdle()
     }
 
