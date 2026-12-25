@@ -51,11 +51,8 @@
     <string name="home_clone">Clonar recordatorio</string>
     <string name="home_clone_hint">Lo mismo otra vez, con las palabras en blanco</string>
     <string name="menu_call">Llamar al %1$s</string>
-    <string name="menu_call_hint">Abre el teléfono con el número ya puesto</string>
     <string name="menu_open_link">Abrir %1$s</string>
-    <string name="menu_open_link_hint">En el navegador</string>
     <string name="menu_copy_text">Copiar el texto</string>
-    <string name="menu_copy_text_hint">Al portapapeles, para pegarlo en otro sitio</string>
     <string name="menu_text_copied">Copiado</string>
     <string name="menu_nothing_opens_it">No hay nada en este móvil que abra eso</string>
     <string name="routines_done_earlier">Lo hice otro día…</string>
@@ -381,6 +378,7 @@
     <string name="menu_pause_until">Pausar hasta un día…</string>
     <string name="menu_resume_on">Elegir el día en que vuelve…</string>
     <string name="menu_pause_until_hint">Ese día vuelve por su cuenta</string>
+    <string name="pause_until_change">Cambiar el día</string>
     <string name="pause_until_title">Pausar hasta</string>
     <string name="pause_until_reads">Vuelve a sonar a partir de este día incluido: %1$s.</string>
     <string name="pause_until_reads_routine">Vuelve este día: %1$s. Su cuenta sigue donde se paró.</string>
@@ -2010,6 +2008,12 @@
         <item>Los ajustes de sonido ya se pueden escuchar en condiciones: el volumen de alarma del móvil es un deslizador ahí mismo, para elegir un sonido al volumen al que va a llegar de verdad; «Oírlo en continuo» lo reproduce como lo hace un aviso a pantalla completa, una y otra vez (y se para solo a los treinta segundos); y cada uno de esos botones pasa a ser «Parar» mientras suena.</item>
     </string-array>
 
+    <string-array name="whats_new_0_229_0">
+        <item>Menos ventanas encima de ventanas. «¿Descartar los cambios?» se pregunta al pie de la propia hoja, con el formulario a la vista, y quitar una etiqueta o una frase sugerida se pregunta en su misma fila.</item>
+        <item>El menú de una tarjeta es más corto: llamar, abrir el enlace y copiar ya no se explican.</item>
+        <item>El botón del calendario de «pausar hasta un día» dice «Pausar», o «Cambiar el día» si ya estaba en pausa.</item>
+        <item>Arreglado: las esquinas rojizas de «Lo siguiente», y los valores entre − y +, que salían pegados a los botones.</item>
+    </string-array>
     <string-array name="whats_new_0_228_0">
         <item>Nuevo: pausar hasta un día. El menú de una tarjeta (mantenla pulsada, o «⋯») tiene «Pausar hasta un día…»: eliges el día en el calendario y el recordatorio vuelve por su cuenta, con ese día entero incluido. También vale para las rutinas, cuya cuenta sigue donde se paró.</item>
         <item>La tarjeta dice hasta cuándo está en pausa, y el mismo menú cambia el día. «Reanudar» sigue trayéndolo de vuelta cuando quieras.</item>

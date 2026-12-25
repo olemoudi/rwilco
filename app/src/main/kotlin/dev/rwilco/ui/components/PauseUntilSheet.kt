@@ -1,5 +1,6 @@
 package dev.rwilco.ui.components
 
+import dev.rwilco.model.Status
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,7 +49,7 @@ fun PauseUntilSheet(
         title = stringResource(R.string.pause_until_title),
         onDismiss = onDismiss,
         onConfirm = { onConfirm(day) },
-        dirty = day != opensOn,
+        confirmLabel = stringResource(if (reminder.status == Status.PAUSED) R.string.pause_until_change else R.string.card_pause),
     ) {
         MonthCalendar(selected = day, today = today, onSelect = { day = it }, minDate = tomorrow)
         Text(

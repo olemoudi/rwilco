@@ -1,5 +1,6 @@
 package dev.rwilco.ui.home
 
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.LinearEasing
@@ -89,6 +90,8 @@ fun SwipeableCard(
     onDone: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The card's own shape: what lies behind it must not show past its corners. */
+    shape: Shape = MaterialTheme.shapes.large,
     content: @Composable () -> Unit,
 ) {
     val haptics = Tokens.haptics
@@ -191,20 +194,20 @@ fun SwipeableCard(
             }
             .alpha(shown),
         backgroundContent = {
+            // Nothing behind a card at rest: under the hero's rounder corners it showed as four red slivers.
+            if (state.dismissDirection == SwipeToDismissBoxValue.Settled) return@SwipeToDismissBox
             val color = if (toDone) doneColor else MaterialTheme.colorScheme.error
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(vertical = 2.dp)
-                    .background(color.copy(alpha = 0.18f), MaterialTheme.shapes.large)
+                    .background(color.copy(alpha = 0.18f), shape)
                     .padding(horizontal = Tokens.spacing.lg),
                 contentAlignment = if (toDone) Alignment.CenterStart else Alignment.CenterEnd,
             ) {
                 FillingGlyph(
                     icon = if (toDone) Icons.Outlined.Check else Icons.Outlined.Delete,
-                    // Silent: the glass is composed under every card at rest, and named it put
-                    // a stray "Eliminar" between every two cards in a screen reader's walk.
-                    // The actions are the custom actions above.
+                    // Silent: the actions a screen reader has are the custom actions above.
                     contentDescription = null,
                     color = color,
                     fill = fill.value,

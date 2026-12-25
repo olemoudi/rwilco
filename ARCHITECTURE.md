@@ -1886,7 +1886,8 @@ loud what DST and a change of zone do to a landing.
   screen; a place or window goes back at the index it left (`restorePlace`/`restoreWindow`); a
   restored done reminder goes back *as the row it was* (`repository.restore`), not as one done
   now. Emptying a log asks (`ClearDialog`), and so does removing a tag from every reminder or
-  hiding a phrase — there is no row to put back from a rewrite of forty rows, and a hidden
+  hiding a phrase — in the row it is about (`ConfirmRemoveRow`, 0.229.0), as a sheet asks
+  "¿descartar?" where its own buttons were (`SheetScaffold`): no dialog over a dialog — there is no row to put back from a rewrite of forty rows, and a hidden
   phrase has no door back through. A rename asks nothing: rename it back — **unless it lands
   on a tag that already exists**, which is a merge and has no way back, so it asks (0.132.0,
   `tagMergeCount`).

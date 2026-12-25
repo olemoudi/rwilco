@@ -300,7 +300,9 @@ class HomeMenuTest {
         rule.onNodeWithText(s(R.string.menu_pause_until), useUnmergedTree = true).performClick()
         rule.waitUntilShown(s(R.string.pause_until_title))
         shot("pause-until-sheet")
-        rule.onNodeWithText(s(R.string.sheet_done), useUnmergedTree = true).performClick()
+        // The card's own pill says "Pause" too; the sheet's button is the last one composed.
+        val pause = rule.onAllNodesWithText(s(R.string.card_pause), useUnmergedTree = true)
+        pause[pause.fetchSemanticsNodes().size - 1].performClick()
         rule.waitUntil(timeoutMillis = 10_000) { runBlocking { app.repository.get(id)?.pausedUntil == tomorrow } }
         assertEquals(Status.PAUSED, runBlocking { app.repository.get(id)!!.status })
         rule.waitUntilShown(rule.activity.getString(R.string.home_paused_until, s(R.string.relative_tomorrow)))

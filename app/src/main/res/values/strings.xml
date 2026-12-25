@@ -55,11 +55,8 @@
     <string name="home_clone">Clone reminder</string>
     <string name="home_clone_hint">The same again, with the words blank</string>
     <string name="menu_call">Call %1$s</string>
-    <string name="menu_call_hint">Opens the dialer with the number in it</string>
     <string name="menu_open_link">Open %1$s</string>
-    <string name="menu_open_link_hint">In the browser</string>
     <string name="menu_copy_text">Copy the words</string>
-    <string name="menu_copy_text_hint">To the clipboard, to paste somewhere else</string>
     <string name="menu_text_copied">Copied</string>
     <string name="menu_nothing_opens_it">Nothing on this phone opens that</string>
     <string name="routines_done_earlier">I did it another day…</string>
@@ -385,6 +382,7 @@
     <string name="menu_pause_until">Pause until a day…</string>
     <string name="menu_resume_on">Choose the day it comes back…</string>
     <string name="menu_pause_until_hint">It comes back by itself that day</string>
+    <string name="pause_until_change">Change the day</string>
     <string name="pause_until_title">Pause until</string>
     <string name="pause_until_reads">It rings again from %1$s on, that day included.</string>
     <string name="pause_until_reads_routine">It comes back %1$s, and its count goes on from where it stopped.</string>
@@ -2025,6 +2023,12 @@
         <item>The Sound settings can now be listened to properly: the phone\'s alarm volume is a slider right there, so a sound can be chosen at the level it will actually arrive at; «Oírlo en continuo» plays it the way a full-screen reminder does, round and round (and stops itself after half a minute); and every one of those buttons turns into «Parar» while it is playing.</item>
     </string-array>
 
+    <string-array name="whats_new_0_229_0">
+        <item>Fewer windows on top of windows. «Discard changes?» is asked at the foot of the sheet itself, with the form still in sight, and removing a tag or a suggested phrase is asked in its own row.</item>
+        <item>The card\'s menu is shorter: call, open the link and copy no longer explain themselves.</item>
+        <item>The «pause until a day» calendar\'s button says «Pause», or «Change the day» on one already paused.</item>
+        <item>Fixed: red slivers at the corners of «Next up», and the values between − and + stuck to the buttons.</item>
+    </string-array>
     <string-array name="whats_new_0_228_0">
         <item>New: pause until a day. A card\'s menu (hold it, or «⋯») has «Pause until a day…»: pick the day on the calendar and the reminder comes back by itself, that whole day included. It works for routines too, whose count goes on from where it stopped.</item>
         <item>The card says until when it is paused, and the same menu changes the day. «Resume» still brings it back whenever you like.</item>

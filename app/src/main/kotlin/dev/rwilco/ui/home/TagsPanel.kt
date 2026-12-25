@@ -1,5 +1,6 @@
 package dev.rwilco.ui.home
 
+import dev.rwilco.ui.components.ConfirmRemoveRow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +22,6 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.LocalOffer
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -90,7 +90,8 @@ fun TagsPanel(
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
     var naming by rememberSaveable { mutableStateOf(false) }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    // Back answers the question in the row first, when there is one.
+    Dialog(onDismissRequest = { if (removing != null) removing = null else onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
             color = scheme.surfaceContainer,
@@ -127,7 +128,17 @@ fun TagsPanel(
                         .verticalScroll(scroll),
                 ) {
                     for (tag in tags) {
-                        if (editing == tag.name) {
+                        if (removing == tag.name) {
+                            ConfirmRemoveRow(
+                                title = stringResource(R.string.curate_tag_remove_title, tag.name),
+                                body = stringResource(R.string.curate_tag_remove_body),
+                                onCancel = { removing = null },
+                                onConfirm = {
+                                    removing = null
+                                    onDelete(tag.name)
+                                },
+                            )
+                        } else if (editing == tag.name) {
                             RenameTagRow(
                                 initial = tag.name,
                                 onCancel = { editing = null },
@@ -178,24 +189,6 @@ fun TagsPanel(
             // exists — which is the point of showing it before "Compras" joins "Compra".
             existing = tags.map { it.name },
             onPickExisting = { naming = false },
-        )
-    }
-    removing?.let { tag ->
-        AlertDialog(
-            onDismissRequest = { removing = null },
-            title = { Text(stringResource(R.string.curate_tag_remove_title, tag)) },
-            text = { Text(stringResource(R.string.curate_tag_remove_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    removing = null
-                    onDelete(tag)
-                }) { Text(stringResource(R.string.curate_remove_confirm), color = scheme.error) }
-            },
-            dismissButton = {
-                TextButton(onClick = { removing = null }) { Text(stringResource(R.string.sheet_cancel)) }
-            },
-            containerColor = scheme.surfaceContainerHigh,
-            shape = MaterialTheme.shapes.extraLarge,
         )
     }
 }

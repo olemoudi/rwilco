@@ -291,13 +291,11 @@ fun ReminderActionsMenu(
                                 is Actionable.Phone -> ActionRow(
                                     icon = Icons.Outlined.Call,
                                     label = stringResource(R.string.menu_call, actionable.raw),
-                                    hint = stringResource(R.string.menu_call_hint),
                                     onClick = { wordActions.open(actionable) },
                                 )
                                 is Actionable.Link -> ActionRow(
                                     icon = Icons.AutoMirrored.Outlined.OpenInNew,
                                     label = stringResource(R.string.menu_open_link, actionable.host),
-                                    hint = stringResource(R.string.menu_open_link_hint),
                                     onClick = { wordActions.open(actionable) },
                                 )
                             }
@@ -305,7 +303,6 @@ fun ReminderActionsMenu(
                         ActionRow(
                             icon = Icons.Outlined.CopyAll,
                             label = stringResource(R.string.menu_copy_text),
-                            hint = stringResource(R.string.menu_copy_text_hint),
                             onClick = wordActions.copy,
                         )
                     }
@@ -354,9 +351,9 @@ private fun ActionTile(icon: ImageVector, label: String, onClick: () -> Unit, mo
     }
 }
 
-/** One thing that can be done: its glyph, its verb, and the line that says what it will do. */
+/** One thing that can be done: its glyph, its verb, and a line only where the verb leaves something unsaid. */
 @Composable
-private fun ActionRow(icon: ImageVector, label: String, hint: String, onClick: () -> Unit) {
+private fun ActionRow(icon: ImageVector, label: String, hint: String? = null, onClick: () -> Unit) {
     val haptics = Tokens.haptics
     val scheme = MaterialTheme.colorScheme
     Surface(
@@ -379,7 +376,7 @@ private fun ActionRow(icon: ImageVector, label: String, hint: String, onClick: (
             Spacer(Modifier.width(Tokens.spacing.md))
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(text = label, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
-                Text(text = hint, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                if (hint != null) Text(text = hint, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             }
         }
     }

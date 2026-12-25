@@ -1,5 +1,6 @@
 package dev.rwilco.ui.editor
 
+import dev.rwilco.ui.components.ConfirmRemoveRow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,7 +27,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.input.TextFieldValue
@@ -74,7 +74,8 @@ fun CuratePanel(
     // does not — rename it back.
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    // Back answers the question in the row first, when there is one.
+    Dialog(onDismissRequest = { if (removing != null) removing = null else onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
             color = scheme.surfaceContainer,
@@ -97,7 +98,17 @@ fun CuratePanel(
                         .scrollFade(listState, scheme.surfaceContainer),
                 ) {
                     items(items, key = { it }) { item ->
-                        if (editing == item) {
+                        if (removing == item) {
+                            ConfirmRemoveRow(
+                                title = stringResource(R.string.curate_text_remove_title, item),
+                                body = stringResource(R.string.curate_text_remove_body),
+                                onCancel = { removing = null },
+                                onConfirm = {
+                                    removing = null
+                                    onRemove(item)
+                                },
+                            )
+                        } else if (editing == item) {
                             RenameRow(
                                 initial = item,
                                 onCancel = { editing = null },
@@ -125,24 +136,6 @@ fun CuratePanel(
                 ) { Text(stringResource(R.string.common_close)) }
             }
         }
-    }
-    removing?.let { item ->
-        AlertDialog(
-            onDismissRequest = { removing = null },
-            title = { Text(stringResource(R.string.curate_text_remove_title, item)) },
-            text = { Text(stringResource(R.string.curate_text_remove_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    removing = null
-                    onRemove(item)
-                }) { Text(stringResource(R.string.curate_remove_confirm), color = scheme.error) }
-            },
-            dismissButton = {
-                TextButton(onClick = { removing = null }) { Text(stringResource(R.string.sheet_cancel)) }
-            },
-            containerColor = scheme.surfaceContainerHigh,
-            shape = MaterialTheme.shapes.extraLarge,
-        )
     }
 }
 

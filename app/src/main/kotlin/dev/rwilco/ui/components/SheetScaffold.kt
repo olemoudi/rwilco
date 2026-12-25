@@ -1,5 +1,14 @@
 package dev.rwilco.ui.components
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -136,6 +145,7 @@ fun SheetScaffold(
     val scope = rememberCoroutineScope()
     val haptics = Tokens.haptics
     val spacing = Tokens.spacing
+    val motion = Tokens.motion
     var askingToDiscard by remember { mutableStateOf(false) }
 
     /** Slides the sheet out, then says so. Once: a second tap while it goes is not a second answer. */
@@ -150,21 +160,25 @@ fun SheetScaffold(
             }
         }
     }
+    /**
+     * Back, or a tap outside: the question first when there is work to lose. Asking twice is
+     * asking once — one Back arrives by both doors, the refusal's and the sheet's own.
+     */
+    fun askToLeave() {
+        if (dirty) askingToDiscard = true else leave(onDismiss)
+    }
     // The tap outside, answered here: the same two ways out Back has.
     LaunchedEffect(askedFromOutside.value) {
         if (!askedFromOutside.value) return@LaunchedEffect
         askedFromOutside.value = false
         if (leaving.value) return@LaunchedEffect
-        if (dirty) askingToDiscard = true else leave(onDismiss)
-    }
-    if (askingToDiscard) {
-        DiscardDialog(onKeep = { askingToDiscard = false }, onDiscard = { askingToDiscard = false; leave(onDismiss) })
+        askToLeave()
     }
     NoBounce {
         ModalBottomSheet(
             // Back arrives here (Material tries its own `hide()` first, which the refusal turns
             // into nothing). While the sheet is already on its way out there is nothing to ask.
-            onDismissRequest = { if (!leaving.value) { if (dirty) askingToDiscard = true else leave(onDismiss) } },
+            onDismissRequest = { if (!leaving.value) askToLeave() },
             sheetState = sheetState,
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -190,6 +204,8 @@ fun SheetScaffold(
                         }
                     },
             ) {
+                // Inside the sheet, whose window is the one Back reaches: it takes the question back.
+                BackHandler(enabled = askingToDiscard) { askingToDiscard = false }
                 Text(title, style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.height(spacing.lg))
                 Column(
@@ -201,40 +217,75 @@ fun SheetScaffold(
                     content()
                 }
                 Spacer(Modifier.height(spacing.lg))
-                Row(
+                // **The question takes the buttons' place, not a dialog's over the sheet** (0.229.0):
+                // the form stays in sight above it, which is what is being asked about.
+                AnimatedContent(
+                    targetState = askingToDiscard,
+                    transitionSpec = { fadeIn(tween(motion.fast)) togetherWith fadeOut(tween(motion.fast)) },
+                    label = "sheetAnswer",
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         .imePadding()
                         .padding(bottom = spacing.md),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                ) {
-                    TextButton(
-                        onClick = { leave(onDismiss) },
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-                        modifier = Modifier.heightIn(min = Tokens.sizes.control),
-                    ) {
-                        Text(stringResource(R.string.sheet_cancel))
-                    }
-                    Button(
-                        onClick = {
-                            haptics.perform(HapticFeedbackType.Confirm)
-                            leave(onConfirm)
-                        },
-                        enabled = confirmEnabled,
-                        shape = MaterialTheme.shapes.medium,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.onSurface,
-                            contentColor = MaterialTheme.colorScheme.surface,
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = Tokens.sizes.primary),
-                    ) {
-                        Text(confirmLabel, style = MaterialTheme.typography.titleMedium)
+                ) { asking ->
+                    if (asking) {
+                        DiscardQuestion(onKeep = { askingToDiscard = false }, onDiscard = { leave(onDismiss) })
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                            TextButton(
+                                onClick = { leave(onDismiss) },
+                                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                                modifier = Modifier.heightIn(min = Tokens.sizes.control),
+                            ) {
+                                Text(stringResource(R.string.sheet_cancel))
+                            }
+                            Button(
+                                onClick = {
+                                    haptics.perform(HapticFeedbackType.Confirm)
+                                    leave(onConfirm)
+                                },
+                                enabled = confirmEnabled,
+                                shape = MaterialTheme.shapes.medium,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.onSurface,
+                                    contentColor = MaterialTheme.colorScheme.surface,
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = Tokens.sizes.primary),
+                            ) {
+                                Text(confirmLabel, style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+/** "¿Descartar los cambios?", where the sheet's own two buttons were. */
+@Composable
+private fun DiscardQuestion(onKeep: () -> Unit, onDiscard: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(Tokens.spacing.sm)) {
+        Column(modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive }) {
+            Text(stringResource(R.string.editor_discard_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.editor_discard_body), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.spacing.sm)) {
+            TextButton(
+                onClick = onDiscard,
+                colors = ButtonDefaults.textButtonColors(contentColor = scheme.error),
+                modifier = Modifier.heightIn(min = Tokens.sizes.control),
+            ) { Text(stringResource(R.string.editor_discard_confirm)) }
+            Button(
+                onClick = onKeep,
+                shape = MaterialTheme.shapes.medium,
+                colors = ButtonDefaults.buttonColors(containerColor = scheme.onSurface, contentColor = scheme.surface),
+                modifier = Modifier.weight(1f).heightIn(min = Tokens.sizes.primary),
+            ) { Text(stringResource(R.string.editor_discard_keep), style = MaterialTheme.typography.titleMedium) }
         }
     }
 }

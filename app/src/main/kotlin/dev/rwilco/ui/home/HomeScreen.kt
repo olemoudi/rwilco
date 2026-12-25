@@ -1071,6 +1071,7 @@ fun HomeScreen(
                             onDone = { viewModel.markDone(heroId) },
                             onDelete = { viewModel.delete(heroId) },
                             modifier = Modifier.animateItem(),
+                            shape = MaterialTheme.shapes.extraLarge,
                         ) {
                             HeroCard(
                                 hero = hero,

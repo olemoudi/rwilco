@@ -1,5 +1,6 @@
 package dev.rwilco.ui.components
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -63,7 +64,9 @@ fun Stepper(
             text = valueLabel,
             style = MonoStyles.time,
             textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(min = 72.dp),
+            // Air inside the minimum, not around it: a long value ("5 veces") stands clear of the
+            // buttons, and two short ones still fit side by side on a narrow sheet.
+            modifier = Modifier.widthIn(min = 72.dp).padding(horizontal = Tokens.spacing.sm),
         )
         RepeatingButton(onStep = onIncrement, enabled = incrementEnabled, colors = colors) {
             Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.stepper_more))
